@@ -6,6 +6,9 @@ from typing import Annotated
 import pandas as pd
 import typer
 
+from ab_test_lab.analysis.engine import analyze_conversion
+from ab_test_lab.analysis.models import AlternativeHypothesis, AnalysisDecision
+from ab_test_lab.analysis.reporting import format_analysis, write_analysis_json
 from ab_test_lab.config import (
     DEFAULT_ALLOCATION,
     DEFAULT_DURATION_DAYS,
@@ -156,4 +159,69 @@ def validate_file(
     failed = report.status == ValidationStatus.FAILED
     warned = report.status == ValidationStatus.PASSED_WITH_WARNINGS
     if failed or (fail_on_warnings and warned):
+        raise typer.Exit(code=1)
+
+
+@app.command("analyze-conversion")
+def analyze_conversion_file(
+    file: Annotated[Path, typer.Argument(help="Experiment CSV file.")],
+    control: Annotated[str, typer.Option(help="Control variant name.")] = "control",
+    treatment: Annotated[
+        str, typer.Option(help="Treatment variant name.")
+    ] = "treatment",
+    alpha: Annotated[
+        float, typer.Option(help="Effect-test significance level.")
+    ] = 0.05,
+    alternative: Annotated[
+        str, typer.Option(help="two-sided, greater, or less.")
+    ] = "two-sided",
+    allocation: Annotated[
+        str | None,
+        typer.Option(help="Expected shares, e.g. control=0.5,treatment=0.5."),
+    ] = None,
+    srm_alpha: Annotated[float, typer.Option(help="SRM significance level.")] = 0.01,
+    mde: Annotated[
+        float | None, typer.Option(help="Prospective absolute MDE as a proportion.")
+    ] = None,
+    target_power: Annotated[
+        float, typer.Option(help="Target prospective power.")
+    ] = 0.80,
+    practical_threshold: Annotated[
+        float | None,
+        typer.Option(help="Minimum practical absolute uplift as a proportion."),
+    ] = None,
+    json_output: Annotated[
+        Path | None, typer.Option(help="Optional JSON report destination.")
+    ] = None,
+) -> None:
+    """Analyze binary conversion for independent control and treatment groups."""
+    try:
+        data = pd.read_csv(file)
+        parsed_allocation = _parse_allocation(allocation)
+        parsed_alternative = AlternativeHypothesis(alternative)
+        result = analyze_conversion(
+            data,
+            control_variant=control,
+            treatment_variant=treatment,
+            alpha=alpha,
+            alternative=parsed_alternative,
+            expected_allocation=parsed_allocation,
+            srm_alpha=srm_alpha,
+            mde_absolute=mde,
+            target_power=target_power,
+            practical_significance_threshold=practical_threshold,
+        )
+        if json_output is not None:
+            write_analysis_json(result, json_output)
+    except (OSError, pd.errors.ParserError, UnicodeError, ValueError) as error:
+        typer.echo(f"Analysis configuration or input error: {error}", err=True)
+        raise typer.Exit(code=2) from error
+
+    typer.echo(format_analysis(result))
+    if json_output is not None:
+        typer.echo(f"JSON report: {json_output.resolve()}")
+    if result.decision in {
+        AnalysisDecision.INVALID_DUE_TO_VALIDATION,
+        AnalysisDecision.INVALID_DUE_TO_SRM,
+    }:
         raise typer.Exit(code=1)

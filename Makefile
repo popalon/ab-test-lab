@@ -1,6 +1,6 @@
 PYTHON := .venv/bin/python
 
-.PHONY: test lint format demo validate-demo
+.PHONY: test lint format demo validate-demo analyze-demo
 
 test:
 	$(PYTHON) -m pytest
@@ -21,3 +21,15 @@ validate-demo:
 		--control control \
 		--allocation control=0.5,treatment=0.5 \
 		--json-output data/processed/validation_report.json
+
+analyze-demo:
+	$(PYTHON) -m ab_test_lab analyze-conversion data/demo/experiment.csv \
+		--control control \
+		--treatment treatment \
+		--allocation control=0.5,treatment=0.5 \
+		--alpha 0.05 \
+		--srm-alpha 0.01 \
+		--mde 0.012 \
+		--target-power 0.80 \
+		--practical-threshold 0.005 \
+		--json-output data/processed/conversion_analysis.json

@@ -82,4 +82,42 @@ make lint
 make format
 make demo
 make validate-demo
+make analyze-demo
 ```
+
+## Conversion analysis
+
+Analyze one independent control group and one treatment group:
+
+```bash
+.venv/bin/python -m ab_test_lab analyze-conversion \
+  data/demo/experiment.csv \
+  --control control \
+  --treatment treatment \
+  --alpha 0.05 \
+  --alternative two-sided \
+  --allocation control=0.5,treatment=0.5 \
+  --srm-alpha 0.01 \
+  --mde 0.012 \
+  --target-power 0.80 \
+  --practical-threshold 0.005 \
+  --json-output data/processed/conversion_analysis.json
+```
+
+Absolute uplift is the treatment-minus-control difference in proportions;
+`0.01` equals one percentage point. Relative uplift divides that difference by
+control conversion. The p-value measures compatibility with the equal-rate null
+hypothesis, while the Newcombe confidence interval describes plausible values
+for the difference. A non-significant result does not prove absence of an effect.
+
+Statistical significance and practical significance are reported separately.
+The practical threshold is an absolute proportion: `0.005` means half a
+percentage point. SRM is a chi-square check of observed versus planned group
+allocation; detected SRM makes effect conclusions unreliable. Prospective power
+uses a pre-specified MDE rather than the observed uplift and estimates both
+current power for that MDE and the required sample size.
+
+The command exits with `0` after a valid analysis, including a non-significant
+result; `1` when validation fails or SRM is detected; and `2` for input or
+configuration errors. See [`docs/statistical_methodology.md`](docs/statistical_methodology.md)
+for formulas, assumptions, and interpretation limits.

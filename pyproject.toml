@@ -12,6 +12,8 @@ dependencies = [
     "numpy>=2.0",
     "pandas>=2.2",
     "pydantic>=2.8",
+    "scipy",
+    "statsmodels",
     "typer>=0.12",
 ]
 
@@ -44,4 +46,3 @@ select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 python_version = "3.12"
 strict = true
 packages = ["ab_test_lab"]
-
