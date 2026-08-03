@@ -2,7 +2,8 @@
 
 A/B Test Lab is a Python 3.12+ portfolio project for validating, generating,
 and eventually analyzing controlled experiments. Stage 1 provides strict input
-contracts and a reproducible synthetic dataset generator.
+contracts and a reproducible synthetic dataset generator. Stage 2 adds an
+independent data-quality validator and structured JSON reports.
 
 ## Setup
 
@@ -42,6 +43,37 @@ Each CSV row contains:
 The generator uses a local NumPy `Generator`, so identical configurations
 produce identical DataFrames without modifying global random state.
 
+The complete input contract, including missing-value rules, is documented in
+[`docs/data_contract.md`](docs/data_contract.md).
+
+## Validate experiment data
+
+Validate a CSV using variants detected from the data:
+
+```bash
+.venv/bin/python -m ab_test_lab validate data/demo/experiment.csv
+```
+
+Supply the expected design and save a JSON report:
+
+```bash
+.venv/bin/python -m ab_test_lab validate data/demo/experiment.csv \
+  --variants control,treatment \
+  --control control \
+  --allocation control=0.5,treatment=0.5 \
+  --json-output data/processed/validation_report.json
+```
+
+Validation statuses are:
+
+- `PASS`: no errors or warnings;
+- `WARNING`: no errors, but at least one warning;
+- `FAILED`: at least one validation error.
+
+The command exits with code `0` after a pass or warning, code `1` after failed
+validation, and code `2` for invalid arguments, configuration, or unreadable
+input. With `--fail-on-warnings`, warning status also exits with code `1`.
+
 ## Development
 
 ```bash
@@ -49,5 +81,5 @@ make test
 make lint
 make format
 make demo
+make validate-demo
 ```
-

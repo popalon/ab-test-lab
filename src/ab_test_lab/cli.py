@@ -3,6 +3,7 @@
 from pathlib import Path
 from typing import Annotated
 
+import pandas as pd
 import typer
 
 from ab_test_lab.config import (
@@ -15,6 +16,9 @@ from ab_test_lab.config import (
 )
 from ab_test_lab.data.generator import generate_experiment, save_experiment_csv
 from ab_test_lab.domain.models import ExperimentConfig
+from ab_test_lab.validation.models import ValidationStatus
+from ab_test_lab.validation.reporting import format_report, write_json_report
+from ab_test_lab.validation.validator import validate_experiment
 
 app = typer.Typer(help="Validate and generate A/B experiments.", no_args_is_help=True)
 
@@ -22,6 +26,35 @@ app = typer.Typer(help="Validate and generate A/B experiments.", no_args_is_help
 @app.callback()
 def main() -> None:
     """A/B Test Lab command-line interface."""
+
+
+def _parse_variants(value: str | None) -> set[str] | None:
+    if value is None:
+        return None
+    variants = {item.strip() for item in value.split(",") if item.strip()}
+    if not variants:
+        raise ValueError("--variants must contain at least one variant")
+    return variants
+
+
+def _parse_allocation(value: str | None) -> dict[str, float] | None:
+    if value is None:
+        return None
+    allocation: dict[str, float] = {}
+    for item in value.split(","):
+        try:
+            name, raw_share = item.split("=", maxsplit=1)
+            name = name.strip()
+            if not name or name in allocation:
+                raise ValueError
+            allocation[name] = float(raw_share)
+        except ValueError as error:
+            raise ValueError(
+                "--allocation must use variant=share pairs separated by commas"
+            ) from error
+    if not allocation:
+        raise ValueError("--allocation must not be empty")
+    return allocation
 
 
 @app.command("generate-demo")
@@ -73,3 +106,54 @@ def generate_demo(
         f"Period: {frame['exposed_at'].min().isoformat()} — "
         f"{frame['exposed_at'].max().isoformat()}"
     )
+
+
+@app.command("validate")
+def validate_file(
+    file: Annotated[Path, typer.Argument(help="Experiment CSV file.")],
+    variants: Annotated[
+        str | None,
+        typer.Option(help="Comma-separated expected variants."),
+    ] = None,
+    control: Annotated[
+        str | None,
+        typer.Option(help="Expected control variant."),
+    ] = None,
+    allocation: Annotated[
+        str | None,
+        typer.Option(help="Expected shares, e.g. control=0.5,treatment=0.5."),
+    ] = None,
+    json_output: Annotated[
+        Path | None,
+        typer.Option(help="Optional JSON report destination."),
+    ] = None,
+    fail_on_warnings: Annotated[
+        bool,
+        typer.Option(help="Return exit code 1 when warnings are present."),
+    ] = False,
+) -> None:
+    """Validate the quality and structural integrity of an experiment CSV."""
+    try:
+        expected_variants = _parse_variants(variants)
+        expected_allocation = _parse_allocation(allocation)
+        data = pd.read_csv(file)
+        report = validate_experiment(
+            data,
+            expected_variants=expected_variants,
+            control_variant=control,
+            expected_allocation=expected_allocation,
+        )
+        if json_output is not None:
+            write_json_report(report, json_output)
+    except (OSError, pd.errors.ParserError, UnicodeError, ValueError) as error:
+        typer.echo(f"Validation configuration or input error: {error}", err=True)
+        raise typer.Exit(code=2) from error
+
+    typer.echo(format_report(report))
+    if json_output is not None:
+        typer.echo(f"JSON report: {json_output.resolve()}")
+
+    failed = report.status == ValidationStatus.FAILED
+    warned = report.status == ValidationStatus.PASSED_WITH_WARNINGS
+    if failed or (fail_on_warnings and warned):
+        raise typer.Exit(code=1)
