@@ -1,6 +1,6 @@
 PYTHON := .venv/bin/python
 
-.PHONY: test lint format demo validate-demo analyze-demo analyze-revenue-demo analyze-session-demo registry-demo registry-revenue-demo history-demo ui-install ui ui-headless ui-test
+.PHONY: test lint format quality package package-check wheel-smoke docker-build docker-up docker-down docker-smoke release-check release-verify demo validate-demo analyze-demo analyze-revenue-demo analyze-session-demo registry-demo registry-revenue-demo history-demo ui-install ui ui-headless ui-test
 
 test:
 	$(PYTHON) -m pytest
@@ -11,6 +11,40 @@ lint:
 
 format:
 	$(PYTHON) -m ruff format .
+
+quality:
+	$(PYTHON) -m ruff check .
+	$(PYTHON) -m mypy
+	$(PYTHON) -m pytest
+
+package:
+	rm -rf dist build
+	$(PYTHON) -m build
+
+package-check:
+	$(PYTHON) -m twine check dist/*
+
+wheel-smoke:
+	@wheel="$$(find dist -maxdepth 1 -name '*.whl' -print)"; \
+	test "$$(printf '%s\n' "$$wheel" | sed '/^$$/d' | wc -l)" -eq 1; \
+	$(PYTHON) scripts/wheel_smoke.py "$$wheel"
+
+docker-build:
+	docker build -t ab-test-lab:1.0.0 .
+
+docker-up:
+	docker compose up --build
+
+docker-down:
+	docker compose down
+
+docker-smoke:
+	scripts/docker_smoke.sh
+
+release-check:
+	$(PYTHON) scripts/release_check.py --expected-version 1.0.0
+
+release-verify: quality package package-check wheel-smoke release-check
 
 demo:
 	$(PYTHON) -m ab_test_lab generate-demo --output data/demo/experiment.csv

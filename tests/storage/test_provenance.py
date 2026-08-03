@@ -35,7 +35,7 @@ def _repository(tmp_path: Path) -> Path:
 def test_package_version_and_clean_commit(tmp_path: Path) -> None:
     repository = _repository(tmp_path)
     provenance = git_provenance(repository)
-    assert version("ab-test-lab") == "0.4.0"
+    assert version("ab-test-lab") == "1.0.0"
     assert provenance.commit is not None and len(provenance.commit) == 40
     assert provenance.dirty is False
     assert provenance.display_version == provenance.commit
@@ -62,7 +62,7 @@ def test_provenance_is_available_and_git_absence_is_safe(tmp_path: Path) -> None
     info = collect_provenance(tmp_path)
     assert info.python_version
     assert info.platform
-    assert info.package_versions["ab-test-lab"] == "0.4.0"
+    assert info.package_versions["ab-test-lab"] == "1.0.0"
     assert "pandas" in info.package_versions
     assert git_provenance(tmp_path).display_version is None
 

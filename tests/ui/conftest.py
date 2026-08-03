@@ -1,5 +1,6 @@
 from collections.abc import Iterator
 from datetime import UTC, datetime
+from importlib.metadata import version
 from pathlib import Path
 from uuid import uuid4
 
@@ -127,7 +128,7 @@ def populated_registry(
             code_version=code_version,
             python_version="test-python",
             platform="test-platform",
-            package_versions={"ab-test-lab": "0.4.0"},
+            package_versions={"ab-test-lab": version("ab-test-lab")},
         )
 
     monkeypatch.setattr(

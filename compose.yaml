@@ -1,0 +1,21 @@
+services:
+  ab-test-lab:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ab-test-lab:1.0.0
+    ports:
+      - "8501:8501"
+    environment:
+      AB_TEST_LAB_DATABASE: /app/data/ab_test_lab.duckdb
+    volumes:
+      - ./data:/app/data
+      - ./reports:/app/reports
+    init: true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8501/_stcore/health"]
+      interval: 10s
+      timeout: 3s
+      start_period: 20s
+      retries: 6
