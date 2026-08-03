@@ -13,4 +13,7 @@ data/raw/*
 data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
-
+data/*.duckdb
+data/*.duckdb.wal
+reports/*.html
+!reports/.gitkeep

@@ -30,6 +30,7 @@ from ab_test_lab.config import (
 )
 from ab_test_lab.data.generator import generate_experiment, save_experiment_csv
 from ab_test_lab.domain.models import ExperimentConfig
+from ab_test_lab.registry_cli import install_registry_commands
 from ab_test_lab.validation.models import ValidationStatus
 from ab_test_lab.validation.reporting import format_report, write_json_report
 from ab_test_lab.validation.validator import validate_experiment
@@ -236,6 +237,9 @@ def analyze_conversion_file(
         AnalysisDecision.INVALID_DUE_TO_SRM,
     }:
         raise typer.Exit(code=1)
+
+
+install_registry_commands(app)
 
 
 @app.command("analyze-continuous")

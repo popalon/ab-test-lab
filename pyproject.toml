@@ -4,11 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ab-test-lab"
-version = "0.1.0"
+version = "0.3.0"
 description = "Tools for validating, generating, and analyzing A/B experiments"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "duckdb",
+    "jinja2",
     "numpy>=2.0",
     "pandas>=2.2",
     "pydantic>=2.8",

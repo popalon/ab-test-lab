@@ -166,3 +166,53 @@ these rows remain included observations and are never counted as excluded. Boots
 `replicates above zero` and `replicates below zero` are empirical fractions of the
 resampled mean differences. They are not Bayesian posterior probabilities and do
 not represent the probability that a hypothesis is true.
+
+## Experiment registry and standalone reports
+
+Saved runs use a local DuckDB registry. A dataset is identified by the SHA-256 of
+its exact CSV bytes, so repeated runs of the same file reuse one `dataset_id` while
+keeping distinct run records and configurations. The registry records Python,
+platform, package versions, and the current Git commit when available.
+
+The release version has one source of truth: `version` in `pyproject.toml`. Runtime
+provenance reads the installed `ab-test-lab` version through `importlib.metadata`.
+Git provenance stores the full commit hash in `code_version`; a `-dirty` suffix
+means tracked, staged, or untracked non-ignored changes were present. A commit hash
+without this working-tree state is insufficient to identify the exact source used.
+Ignored runtime databases and generated reports do not make the tree dirty.
+
+```bash
+.venv/bin/python -m ab_test_lab run-conversion data/demo/experiment.csv \
+  --experiment-id demo-checkout --experiment-name "Demo Checkout Experiment" \
+  --control control --treatment treatment \
+  --allocation control=0.5,treatment=0.5 \
+  --database data/ab_test_lab.duckdb \
+  --html-output reports/demo_conversion.html
+
+.venv/bin/python -m ab_test_lab run-continuous data/demo/experiment.csv \
+  --experiment-id demo-checkout --experiment-name "Demo Checkout Experiment" \
+  --metric revenue --mode revenue-per-user \
+  --control control --treatment treatment \
+  --allocation control=0.5,treatment=0.5 \
+  --database data/ab_test_lab.duckdb \
+  --html-output reports/demo_revenue.html
+```
+
+Inspect and reproduce saved results without rerunning statistics:
+
+```bash
+.venv/bin/python -m ab_test_lab history --database data/ab_test_lab.duckdb
+.venv/bin/python -m ab_test_lab show-run RUN_ID --database data/ab_test_lab.duckdb
+.venv/bin/python -m ab_test_lab compare-runs RUN_ID_1 RUN_ID_2 \
+  --database data/ab_test_lab.duckdb
+.venv/bin/python -m ab_test_lab export-report RUN_ID \
+  --database data/ab_test_lab.duckdb --output reports/exported.html
+```
+
+The database stores metadata and strict JSON results, not CSV rows. Removing or
+moving the CSV does not affect saved results or HTML re-export, although a new
+statistical calculation still requires the source file. Generated DuckDB, JSON,
+and HTML artifacts are ignored by Git. Saved-run exit codes are `0` for completed,
+`1` for a persisted invalid analysis, and `2` for input, storage, or rendering
+errors. See [storage and reports](docs/storage_and_reports.md) for schema,
+transactions, lifecycle, provenance, path safety, and comparison limitations.

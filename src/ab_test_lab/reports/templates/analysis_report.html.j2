@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ context.experiment.name }} — {{ context.run.run_id }}</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#172033;background:#f5f7fb}body{margin:0}.page{max-width:1050px;margin:auto;padding:2rem}header,.card{background:white;border:1px solid #dce2ec;border-radius:12px;padding:1.25rem;margin-bottom:1rem}h1{margin:.2rem 0}h2{font-size:1.15rem;border-bottom:1px solid #e5e9f0;padding-bottom:.5rem}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:.45rem;border-bottom:1px solid #edf0f5;vertical-align:top;overflow-wrap:anywhere}.status{font-weight:700}.warning{background:#fff4d6;border-left:4px solid #d28b00;padding:.75rem}code{white-space:pre-wrap}footer{text-align:center;color:#667085;padding:1rem}@media(max-width:650px){.page{padding:.6rem}th,td{display:block}}
+@media print{body{background:white}.page{max-width:none}.card,header{break-inside:avoid}}
+</style></head><body><main class="page">
+<header><div>{{ context.run.analysis_type.value }}</div><h1>{{ context.experiment.name }}</h1>
+<p>{{ context.experiment.experiment_id }} · run {{ context.run.run_id }}</p>
+<p class="status">Decision: {{ context.run.decision or context.run.status.value }}</p>
+<p>Generated {{ context.generated_at.isoformat() }}</p></header>
+<section class="card"><h2>Executive summary</h2><p{% if context.run.status.value in ['invalid','failed'] %} class="warning"{% endif %}>{{ context.executive_summary }}</p><p>No automatic rollout recommendation is made.</p></section>
+<section class="card"><h2>Dataset</h2><table>
+<tr><th>Dataset ID</th><td>{{ context.dataset.dataset_id }}</td></tr><tr><th>File</th><td>{{ context.dataset.file_name }}</td></tr>
+<tr><th>SHA-256</th><td><code>{{ context.dataset.sha256 }}</code></td></tr><tr><th>Rows</th><td>{{ context.dataset.row_count }}</td></tr>
+<tr><th>Unique users</th><td>{{ context.dataset.unique_users }}</td></tr><tr><th>Period</th><td>{{ context.dataset.period_start }} — {{ context.dataset.period_end }}</td></tr></table></section>
+<section class="card"><h2>Experiment configuration</h2><table>
+{% for key,value in context.run.configuration.items()|sort %}<tr><th>{{ key }}</th><td>{{ value }}</td></tr>{% endfor %}</table></section>
+<section class="card"><h2>Validation</h2>{% set validation=context.result.get('validation_report',{}) %}
+<p>Status: {{ validation.get('status','unknown') }} · errors {{ validation.get('errors_count',0) }} · warnings {{ validation.get('warnings_count',0) }}</p>
+{% for issue in validation.get('issues',[]) %}{% if issue.get('severity') == 'error' or (context.run.analysis_type.value == 'conversion' and issue.get('severity') == 'warning') %}<p class="warning">{{ issue.get('severity') }} · {{ issue.get('check_name') }}: {{ issue.get('message') }}</p>{% endif %}{% endfor %}
+{% if context.result.get('metric_warnings') %}<h3>Metric warnings</h3><ul>{% for item in context.result.get('metric_warnings',[]) %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+{% if context.result.get('other_validation_warnings') %}<h3>Other validation warnings</h3><ul>{% for item in context.result.get('other_validation_warnings',[]) %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}</section>
+<section class="card"><h2>Analysis results</h2><table>
+{% for key in ['metric','metric_mode','absolute_uplift','absolute_uplift_percentage_points','relative_uplift','mean_difference','z_statistic','t_statistic','degrees_of_freedom','p_value','difference_ci_low','difference_ci_high','cohen_h','hedges_g','statistically_significant','practically_significant','excluded_rows'] %}{% if key in context.result %}<tr><th>{{ key }}</th><td>{{ context.result.get(key) }}</td></tr>{% endif %}{% endfor %}</table>
+{% for group_name in ['control','treatment'] %}{% set group=context.result.get(group_name) %}{% if group %}<h3>{{ group_name|title }}</h3><table>{% for key,value in group.items() %}<tr><th>{{ key }}</th><td>{{ value }}</td></tr>{% endfor %}</table>{% endif %}{% endfor %}
+{% set srm=context.result.get('srm') %}{% if srm %}<h3>SRM</h3><p>p-value {{ srm.get('p_value') }} · mismatch {{ srm.get('mismatch_detected') }}</p>{% endif %}
+{% set power=context.result.get('power') %}{% if power %}<h3>Prospective power</h3><p>Power {{ power.get('estimated_power_for_mde') }} · required total {{ power.get('required_total_users') }}</p>{% endif %}
+{% set bootstrap=context.result.get('bootstrap') %}{% if bootstrap %}<h3>Bootstrap</h3><p>CI [{{ bootstrap.get('confidence_interval_low') }}, {{ bootstrap.get('confidence_interval_high') }}]</p><p>Replicates above zero {{ '%.2f'|format(100*bootstrap.get('probability_positive')) }}%; below zero {{ '%.2f'|format(100*bootstrap.get('probability_negative')) }}%. These empirical shares are not posterior probabilities.</p>{% endif %}</section>
+<section class="card"><h2>Interpretation and limitations</h2><p>Statistical and practical significance are separate. P-values do not measure the probability that a hypothesis is true. SRM or invalid validation makes estimates unreliable. Continuous results may be sensitive to skew and heavy tails.</p></section>
+<section class="card"><h2>Reproducibility</h2><table>
+<tr><th>Database</th><td>{{ context.database_path }}</td></tr><tr><th>Source path</th><td>{{ context.dataset.source_path }}</td></tr><tr><th>Code version</th><td>{{ context.run.code_version }}</td></tr><tr><th>Python</th><td>{{ context.run.python_version }}</td></tr><tr><th>Platform</th><td>{{ context.run.platform }}</td></tr><tr><th>Started</th><td>{{ context.run.started_at }}</td></tr><tr><th>Completed</th><td>{{ context.run.completed_at }}</td></tr><tr><th>Duration ms</th><td>{{ context.run.duration_ms }}</td></tr></table>
+{% if context.run.code_version and context.run.code_version.endswith('-dirty') %}<p class="warning">This run was created from a working tree with uncommitted changes. The commit hash alone is insufficient to reproduce the exact source state.</p>{% endif %}
+<h3>Packages</h3><table>{% for key,value in context.run.package_versions.items()|sort %}<tr><th>{{ key }}</th><td>{{ value }}</td></tr>{% endfor %}</table></section>
+<footer>Generated by A/B Test Lab · storage schema {{ context.storage_schema_version }}</footer>
+</main></body></html>

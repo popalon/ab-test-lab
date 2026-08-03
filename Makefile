@@ -1,6 +1,6 @@
 PYTHON := .venv/bin/python
 
-.PHONY: test lint format demo validate-demo analyze-demo analyze-revenue-demo analyze-session-demo
+.PHONY: test lint format demo validate-demo analyze-demo analyze-revenue-demo analyze-session-demo registry-demo registry-revenue-demo history-demo
 
 test:
 	$(PYTHON) -m pytest
@@ -49,3 +49,18 @@ analyze-session-demo:
 		--allocation control=0.5,treatment=0.5 \
 		--bootstrap-iterations 5000 --bootstrap-seed 42 \
 		--json-output data/processed/session_analysis.json
+
+registry-demo:
+	$(PYTHON) -m ab_test_lab run-conversion data/demo/experiment.csv \
+		--experiment-id demo-checkout --experiment-name "Demo Checkout Experiment" \
+		--allocation control=0.5,treatment=0.5 --database data/ab_test_lab.duckdb \
+		--html-output reports/demo_conversion.html
+
+registry-revenue-demo:
+	$(PYTHON) -m ab_test_lab run-continuous data/demo/experiment.csv \
+		--experiment-id demo-checkout --experiment-name "Demo Checkout Experiment" \
+		--metric revenue --mode revenue-per-user --allocation control=0.5,treatment=0.5 \
+		--database data/ab_test_lab.duckdb --html-output reports/demo_revenue.html
+
+history-demo:
+	$(PYTHON) -m ab_test_lab history --database data/ab_test_lab.duckdb
