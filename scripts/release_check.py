@@ -53,6 +53,14 @@ SCREENSHOTS = (
     "compare-runs.png",
 )
 
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+
+README_SCREENSHOTS = (
+    "docs/assets/dashboard.png",
+    "docs/assets/conversion-result.png",
+    "docs/assets/continuous-result.png",
+)
+
 MARKDOWN_LINK = re.compile(r"(!?)\[[^]]*]\(([^)\s]+)(?:\s+[^)]*)?\)")
 
 
@@ -166,6 +174,17 @@ def check_markdown_links(root: Path, documents: Iterable[Path]) -> list[str]:
         for image_marker, raw_target in MARKDOWN_LINK.findall(text):
             target = raw_target.strip("<>")
             lowered = target.lower()
+            relative_document = document.relative_to(root)
+            if lowered.startswith("file://"):
+                errors.append(
+                    f"unsafe file URL in {relative_document}: {target}"
+                )
+                continue
+            if unquote(target).startswith("/home/"):
+                errors.append(
+                    f"unsafe absolute home path in {relative_document}: {target}"
+                )
+                continue
             if lowered.startswith(("http://", "https://", "mailto:")):
                 continue
             if target.startswith("#"):
@@ -177,10 +196,53 @@ def check_markdown_links(root: Path, documents: Iterable[Path]) -> list[str]:
             resolved = (document.parent / path_text).resolve()
             if not resolved.exists():
                 kind = "image" if image_marker else "link"
-                relative_document = document.relative_to(root)
                 errors.append(
                     f"broken local Markdown {kind} in {relative_document}: {target}"
                 )
+    return errors
+
+
+def check_screenshots(root: Path, readme: str, portfolio: str) -> list[str]:
+    """Validate release screenshot files and required documentation references."""
+    errors: list[str] = []
+    for filename in SCREENSHOTS:
+        relative = Path("docs/assets") / filename
+        path = root / relative
+        if not path.is_file():
+            errors.append(f"missing release screenshot: {relative.as_posix()}")
+            continue
+        try:
+            size = path.stat().st_size
+            with path.open("rb") as image:
+                signature = image.read(len(PNG_SIGNATURE))
+        except OSError as error:
+            errors.append(f"release screenshot cannot be read: {relative}: {error}")
+            continue
+        if size == 0:
+            errors.append(f"release screenshot is empty: {relative.as_posix()}")
+        if signature != PNG_SIGNATURE:
+            errors.append(
+                f"release screenshot has invalid PNG signature: {relative.as_posix()}"
+            )
+
+    readme_targets = {
+        target.strip("<>") for marker, target in MARKDOWN_LINK.findall(readme) if marker
+    }
+    for target in README_SCREENSHOTS:
+        if target not in readme_targets:
+            errors.append(f"README is missing release screenshot reference: {target}")
+
+    portfolio_targets = {
+        target.strip("<>")
+        for marker, target in MARKDOWN_LINK.findall(portfolio)
+        if marker
+    }
+    for filename in SCREENSHOTS:
+        target = f"assets/{filename}"
+        if target not in portfolio_targets:
+            errors.append(
+                f"portfolio case study is missing screenshot reference: {target}"
+            )
     return errors
 
 
@@ -227,6 +289,14 @@ def check_documentation(root: Path) -> list[str]:
     for filename in SCREENSHOTS:
         if filename not in screenshots:
             errors.append(f"screenshot checklist is missing: {filename}")
+
+    errors.extend(
+        check_screenshots(
+            root,
+            readme,
+            texts["docs/portfolio_case_study.md"],
+        )
+    )
 
     license_text = texts["LICENSE"]
     if "Copyright (c) 2026 Mikhail Sherazadishvili" not in license_text:

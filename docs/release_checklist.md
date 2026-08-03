@@ -22,12 +22,13 @@
 ## Documentation and presentation
 
 - [x] README local links validated
+- [x] README links all release screenshots
 - [x] Architecture includes component and sequence diagrams
 - [x] Demo walkthrough written
 - [x] Portfolio case study written
 - [x] Deployment documentation written
-- [ ] Release screenshots captured and reviewed
-- [ ] Clean-provenance demo run captured for screenshots
+- [x] Release screenshots captured and reviewed
+- [x] Clean-provenance demo run captured for screenshots
 - [ ] Changelog 1.0.0 release date set
 
 ## Publication

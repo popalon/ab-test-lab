@@ -7,17 +7,20 @@
 2. **Start Streamlit (15 seconds).** Run
    `.venv/bin/python -m streamlit run src/ab_test_lab/ui/app.py`.
 3. **Dashboard (20 seconds).** Show registry totals, statuses, decisions, and
-   recent runs. Mention that the empty state is also supported.
+   recent runs in the [dashboard reference](assets/dashboard.png). Mention that
+   the empty state is also supported.
 4. **Upload demo CSV (20 seconds).** Use only `data/demo/experiment.csv`; explain
    local storage and filename normalization.
 5. **Dataset preview (20 seconds).** Show rows, columns, variants, period, dtypes,
-   first rows, and SHA-256 prefix.
+   first rows, and SHA-256 prefix using the
+   [new-analysis reference](assets/new-analysis.png).
 6. **Validation (25 seconds).** Run the explicit preview and explain stable issues,
    severity, and why preview creates no registry run.
 7. **Conversion configuration (20 seconds).** Select control/treatment, 50/50
    allocation, alpha, alternative, MDE, and practical threshold.
 8. **Conversion result (30 seconds).** Show 11.59% versus 13.06%, +1.47 percentage
-   points, +12.72% relative uplift, p=0.0249, and `significant_positive`.
+   points, +12.72% relative uplift, p=0.0249, and `significant_positive` in the
+   [conversion-result reference](assets/conversion-result.png).
 9. **Confidence interval and p-value (20 seconds).** Separate the range of
    plausible differences from null compatibility; avoid causal overclaiming.
 10. **SRM (15 seconds).** Show passed SRM with p=1.0000 and explain that SRM
@@ -25,14 +28,17 @@
 11. **Revenue-per-user analysis (30 seconds).** Select revenue, revenue-per-user,
     fixed bootstrap seed, and run.
 12. **Missing values (25 seconds).** Show 8,768 source nulls treated as zero, all
-    users retained, 0 excluded, p=0.6607, and `no_significant_difference`.
-13. **Run history (15 seconds).** Show completed/invalid/failed as distinct states.
+    users retained, 0 excluded, p=0.6607, and `no_significant_difference` in the
+    [continuous-result reference](assets/continuous-result.png).
+13. **Run history (15 seconds).** Show completed/invalid/failed as distinct states
+    using the [run-history reference](assets/run-history.png).
 14. **Run details (20 seconds).** Review configuration, validation, provenance,
     charts, and artifacts.
 15. **JSON and HTML (20 seconds).** Download strict JSON and standalone HTML;
     note that saved HTML export does not recalculate statistics.
-16. **Compare runs (20 seconds).** Compare compatible saved runs and state that no
-    new statistical comparison is performed.
+16. **Compare runs (20 seconds).** Compare compatible saved runs using the
+    [comparison reference](assets/compare-runs.png) and state that no new
+    statistical comparison is performed.
 17. **Provenance (20 seconds).** Show dataset hash, full commit, package versions,
     and why a `-dirty` run is less reproducible.
 18. **Docker (15 seconds).** Mention non-root UID 1000, volumes, and healthcheck.

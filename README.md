@@ -266,17 +266,19 @@ reverse proxy, and an appropriate security layer.
 
 ## Screenshots
 
-Release screenshots will be added from the synthetic demo dataset. Expected
-filenames (not image links):
+The following screens were captured from the synthetic demo workflow.
 
-```text
-dashboard.png
-new-analysis.png
-conversion-result.png
-continuous-result.png
-run-history.png
-compare-runs.png
-```
+![A/B Test Lab dashboard](docs/assets/dashboard.png)
+
+![Conversion analysis configuration](docs/assets/new-analysis.png)
+
+![Conversion analysis result](docs/assets/conversion-result.png)
+
+![Continuous revenue-per-user result](docs/assets/continuous-result.png)
+
+![Saved run history](docs/assets/run-history.png)
+
+![Saved conversion run comparison](docs/assets/compare-runs.png)
 
 See the [screenshot checklist](docs/screenshots_checklist.md).
 
@@ -312,7 +314,6 @@ See the [screenshot checklist](docs/screenshots_checklist.md).
 
 ## Roadmap
 
-- Capture reviewed screenshots from the synthetic demo workflow.
 - Configure the public repository and validate GitHub Actions.
 - Consider covariance reduction, multiple-testing policy, sequential designs,
   and continuous power only with documented assumptions and tests.

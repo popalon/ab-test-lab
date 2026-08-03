@@ -122,6 +122,38 @@ history, details, compatible-run comparison, and downloads. Charts are pure
 Plotly builder functions. HTML uses embedded CSS, no JavaScript or CDN, and does
 not embed source rows.
 
+## Product screenshots
+
+![A/B Test Lab dashboard](assets/dashboard.png)
+
+The registry dashboard summarizes experiments, datasets, run states, decisions,
+recent execution metadata, and provenance from the local DuckDB registry.
+
+![Conversion analysis configuration](assets/new-analysis.png)
+
+The guided analysis screen combines a safe CSV preview with experiment metadata,
+group assignment, allocation, and statistical configuration.
+
+![Conversion analysis result](assets/conversion-result.png)
+
+The conversion result keeps rates, uplift, confidence intervals, p-value, SRM,
+and the full decision visible without turning significance into a rollout rule.
+
+![Continuous revenue-per-user result](assets/continuous-result.png)
+
+The continuous result reports revenue-per-user means, zero-filled source nulls,
+Welch inference, bootstrap intervals, and practical significance separately.
+
+![Saved run history](assets/run-history.png)
+
+The history view exposes persisted statuses, decisions, durations, datasets, and
+code provenance while supporting registry filters.
+
+![Saved conversion run comparison](assets/compare-runs.png)
+
+The comparison view aligns compatible saved effects and intervals without
+performing a new statistical test between runs.
+
 ## Demo results
 
 The deterministic synthetic dataset produces:
