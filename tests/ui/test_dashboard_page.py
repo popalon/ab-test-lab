@@ -17,6 +17,7 @@ def test_populated_dashboard_kpis_runs_dirty_and_charts(populated_registry) -> N
     conversions = populated_registry["conversion"]
     first = conversions[0]
     assert isinstance(first, SavedRunOutcome)
+    assert first.run.code_version == populated_registry["dirty_code_version"]
     app = AppTest.from_string(
         "from ab_test_lab.ui.pages.dashboard import page\npage()",
         default_timeout=15,

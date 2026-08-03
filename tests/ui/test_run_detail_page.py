@@ -27,6 +27,7 @@ def test_completed_details_charts_validation_downloads_and_dirty(
     populated_registry,
 ) -> None:
     conversion = populated_registry["conversion"][0]
+    assert conversion.run.code_version == populated_registry["dirty_code_version"]
     html = next(
         item for item in conversion.artifacts if item.artifact_type.value == "html"
     )
@@ -47,12 +48,17 @@ def test_completed_details_charts_validation_downloads_and_dirty(
     assert app.json and app.dataframe
 
     continuous = populated_registry["continuous"][0]
+    assert continuous.run.code_version == populated_registry["clean_code_version"]
     continuous_app = _detail(continuous.run.run_id)
     assert not continuous_app.exception
     assert "Mean difference" in [item.label for item in continuous_app.metric]
     assert any(
         "Decision: no_significant_difference" in item.value
         for item in continuous_app.info
+    )
+    assert not any(
+        "working tree with uncommitted changes" in item.value
+        for item in continuous_app.warning
     )
     assert continuous_app.get("plotly_chart")
 

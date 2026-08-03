@@ -10,8 +10,12 @@ import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from ab_test_lab.storage.models import AnalysisRunRecord, AnalysisType, RunStatus
+from ab_test_lab.storage.provenance import ProvenanceInfo
 from ab_test_lab.ui.config import UiConfig
 from ab_test_lab.ui.services import UiService
+
+TEST_COMMIT = "0123456789abcdef0123456789abcdef01234567"
+TEST_DIRTY_VERSION = f"{TEST_COMMIT}-dirty"
 
 
 @pytest.fixture(autouse=True)
@@ -107,9 +111,28 @@ def _base_configuration() -> dict[str, object]:
 
 @pytest.fixture
 def populated_registry(
-    ui_config: UiConfig, ui_demo_csv: Path, invalid_ui_csv: Path
+    ui_config: UiConfig,
+    ui_demo_csv: Path,
+    invalid_ui_csv: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> dict[str, object]:
     """Populate an isolated registry using real orchestration plus one failed run."""
+    provenance_calls = 0
+
+    def deterministic_provenance(_workdir: Path) -> ProvenanceInfo:
+        nonlocal provenance_calls
+        code_version = TEST_DIRTY_VERSION if provenance_calls == 0 else TEST_COMMIT
+        provenance_calls += 1
+        return ProvenanceInfo(
+            code_version=code_version,
+            python_version="test-python",
+            platform="test-platform",
+            package_versions={"ab-test-lab": "0.4.0"},
+        )
+
+    monkeypatch.setattr(
+        "ab_test_lab.registry.collect_provenance", deterministic_provenance
+    )
     service = UiService(ui_config)
     service.initialize()
     base = _base_configuration()
@@ -203,4 +226,6 @@ def populated_registry(
         "session": session,
         "invalid": invalid,
         "failed": failed,
+        "dirty_code_version": TEST_DIRTY_VERSION,
+        "clean_code_version": TEST_COMMIT,
     }
