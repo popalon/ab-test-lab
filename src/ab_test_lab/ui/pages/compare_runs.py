@@ -65,10 +65,41 @@ def page() -> None:
         except ValueError:
             st.error("The selected runs are incompatible.")
             return
+        rows = [item.model_dump(mode="json") for item in summaries]
         st.dataframe(
-            [item.model_dump(mode="json") for item in summaries],
+            rows,
             hide_index=True,
             width="stretch",
+            column_order=(
+                "run_id",
+                "status",
+                "decision",
+                "difference",
+                "p_value",
+                "started_at",
+                "dataset_sha256",
+                "control_value",
+                "treatment_value",
+                "srm_mismatch",
+                "analysis_type",
+                "experiment_id",
+                "metric",
+                "metric_mode",
+                "difference_ci_low",
+                "difference_ci_high",
+                "code_version",
+            ),
+            column_config={
+                "run_id": st.column_config.TextColumn("run_id", width="large"),
+                "status": st.column_config.TextColumn("status", width="small"),
+                "decision": st.column_config.TextColumn("decision", width="large"),
+                "difference": st.column_config.NumberColumn(
+                    "effect", format="%.6g", width="medium"
+                ),
+                "p_value": st.column_config.NumberColumn(
+                    "p_value", format="%.6g", width="medium"
+                ),
+            },
         )
         figure = (
             build_conversion_comparison_figure(summaries)

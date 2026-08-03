@@ -35,10 +35,11 @@ def test_completed_details_charts_validation_downloads_and_dirty(
     assert not app.exception
     text = "\n".join(
         str(item.value)
-        for collection in (app.markdown, app.warning)
+        for collection in (app.markdown, app.info, app.success, app.warning)
         for item in collection
     )
     assert "Control conversion" in [item.label for item in app.metric]
+    assert "Decision: significant_positive" in text
     assert "working tree with uncommitted changes" in text
     assert app.get("plotly_chart")
     assert len(app.download_button) == 2
@@ -49,6 +50,10 @@ def test_completed_details_charts_validation_downloads_and_dirty(
     continuous_app = _detail(continuous.run.run_id)
     assert not continuous_app.exception
     assert "Mean difference" in [item.label for item in continuous_app.metric]
+    assert any(
+        "Decision: no_significant_difference" in item.value
+        for item in continuous_app.info
+    )
     assert continuous_app.get("plotly_chart")
 
 
@@ -56,8 +61,8 @@ def test_invalid_failed_and_unknown_run_details(populated_registry) -> None:
     invalid = populated_registry["invalid"]
     invalid_app = _detail(invalid.run.run_id)
     assert not invalid_app.exception
-    assert "invalid" in "\n".join(
-        str(item.value).lower() for item in invalid_app.markdown
+    assert "invalid_due_to_validation" in "\n".join(
+        str(item.value).lower() for item in invalid_app.warning
     )
 
     failed = populated_registry["failed"]

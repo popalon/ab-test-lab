@@ -31,7 +31,19 @@ def _float(value: object) -> float | None:
 
 
 def render_decision_badge(decision: str | None) -> None:
-    st.markdown(f"**Decision:** `{decision or 'not available'}`")
+    """Render a complete decision value as explicit text outside compact KPI cards."""
+    label = decision or "not available"
+    message = f"Decision: {label}"
+    if decision in {
+        "invalid_due_to_validation",
+        "invalid_due_to_metric",
+        "invalid_due_to_srm",
+    }:
+        st.warning(message)
+    elif decision in {"significant_positive", "significant_negative"}:
+        st.success(message)
+    else:
+        st.info(message)
 
 
 def render_validation_summary(report: Mapping[str, object]) -> None:
@@ -109,7 +121,7 @@ def render_conversion_result(result: Mapping[str, object]) -> None:
         _mapping(result.get("control")),
         _mapping(result.get("treatment")),
     )
-    columns = st.columns(6)
+    columns = st.columns(5)
     columns[0].metric(
         "Control conversion", format_percentage(_float(control.get("conversion_rate")))
     )
@@ -125,7 +137,7 @@ def render_conversion_result(result: Mapping[str, object]) -> None:
         "Relative uplift", format_percentage(_float(result.get("relative_uplift")))
     )
     columns[4].metric("p-value", format_p_value(_float(result.get("p_value"))))
-    columns[5].metric("Decision", str(result.get("decision", "—")))
+    render_decision_badge(str(result.get("decision", "not available")))
     st.plotly_chart(build_conversion_rates_figure(result), width="stretch")
     st.plotly_chart(build_conversion_difference_figure(result), width="stretch")
     st.write(
@@ -150,7 +162,7 @@ def render_continuous_result(result: Mapping[str, object]) -> None:
         _mapping(result.get("control")),
         _mapping(result.get("treatment")),
     )
-    columns = st.columns(6)
+    columns = st.columns(5)
     columns[0].metric("Control mean", format_float(_float(control.get("mean"))))
     columns[1].metric("Treatment mean", format_float(_float(treatment.get("mean"))))
     columns[2].metric(
@@ -160,7 +172,7 @@ def render_continuous_result(result: Mapping[str, object]) -> None:
         "Relative uplift", format_percentage(_float(result.get("relative_uplift")))
     )
     columns[4].metric("p-value", format_p_value(_float(result.get("p_value"))))
-    columns[5].metric("Decision", str(result.get("decision", "—")))
+    render_decision_badge(str(result.get("decision", "not available")))
     zero_filled = sum(
         int(value)
         for value in (

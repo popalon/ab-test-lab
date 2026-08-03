@@ -7,6 +7,7 @@ from ab_test_lab.ui.components import (
     render_artifacts,
     render_continuous_result,
     render_conversion_result,
+    render_decision_badge,
     render_provenance,
     render_validation_issues,
     render_validation_summary,
@@ -45,7 +46,9 @@ def page() -> None:
     st.session_state[SELECTED_RUN_ID] = target
     st.subheader(context.experiment.name)
     st.write("Dataset:", context.dataset.file_name, context.dataset.sha256)
-    st.write("Status:", context.run.status.value, "· Decision:", context.run.decision)
+    st.write("Status:", context.run.status.value)
+    if context.run.result is None:
+        render_decision_badge(context.run.decision)
     if context.run.error_message:
         st.error(context.run.error_message)
     st.json(context.run.configuration)

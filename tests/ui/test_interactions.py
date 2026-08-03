@@ -6,6 +6,7 @@ from streamlit.testing.v1 import AppTest
 from ab_test_lab.storage.models import AnalysisType, RunStatus
 from ab_test_lab.ui.config import load_ui_config
 from ab_test_lab.ui.services import UiService
+from ab_test_lab.ui.state import UPLOAD_PATH
 
 
 def _button(app: AppTest, label: str):
@@ -31,6 +32,39 @@ def _fill_experiment(app: AppTest, identifier: str) -> AppTest:
     app.text_input(key="analysis_experiment_id").input(identifier)
     app.text_input(key="analysis_experiment_name").input("UI acceptance")
     return app
+
+
+def test_analysis_type_switches_immediately_without_submit_or_state_loss(
+    uploaded_analysis_app: AppTest,
+) -> None:
+    app = _fill_experiment(uploaded_analysis_app, "ui-switch-state")
+    upload_path = app.session_state[UPLOAD_PATH]
+    service = UiService(load_ui_config())
+
+    assert app.number_input(key="analysis_mde")
+    assert not [item for item in app.selectbox if item.key == "analysis_metric"]
+    app = app.radio(key="analysis_type").set_value("Continuous").run()
+
+    assert app.selectbox(key="analysis_metric")
+    assert app.selectbox(key="analysis_mode")
+    assert app.selectbox(key="analysis_missing")
+    assert app.number_input(key="analysis_bootstrap_iterations")
+    assert app.number_input(key="analysis_bootstrap_seed")
+    assert not [item for item in app.number_input if item.key == "analysis_mde"]
+    assert app.session_state[UPLOAD_PATH] == upload_path
+    assert app.text_input(key="analysis_experiment_id").value == "ui-switch-state"
+    assert app.text_input(key="analysis_experiment_name").value == "UI acceptance"
+    assert service.registry_summary().runs_count == 0
+
+    app = app.radio(key="analysis_type").set_value("Conversion").run()
+
+    assert app.number_input(key="analysis_mde")
+    assert app.number_input(key="analysis_target_power")
+    assert not [item for item in app.selectbox if item.key == "analysis_metric"]
+    assert app.session_state[UPLOAD_PATH] == upload_path
+    assert app.text_input(key="analysis_experiment_id").value == "ui-switch-state"
+    assert app.text_input(key="analysis_experiment_name").value == "UI acceptance"
+    assert service.registry_summary().runs_count == 0
 
 
 def test_upload_preview_and_physical_deduplication(
@@ -99,6 +133,7 @@ def test_conversion_form_allocation_error_and_successful_run(
     assert run.decision == "significant_positive"
     text = _text(app)
     assert run.run_id in text and "Dataset ID" in text and "COMPLETED" in text
+    assert "Decision: significant_positive" in text
     assert "Control conversion" in text and "Absolute uplift" in text
     assert app.get("plotly_chart")
     assert (tmp_path / "json" / f"{run.run_id}.json").is_file()
@@ -123,6 +158,7 @@ def test_continuous_form_success_and_bootstrap_presentation(
     assert run.status == RunStatus.COMPLETED
     assert run.decision == "no_significant_difference"
     text = _text(app)
+    assert "Decision: no_significant_difference" in text
     assert "Mean difference" in text and "Zero-filled" in text
     assert "Bootstrap replicates above zero" in text and "%" in text
     assert "not posterior probabilities" in text
@@ -148,7 +184,9 @@ def test_invalid_analysis_is_saved_and_explained(
     service = UiService(load_ui_config())
     run = service.list_runs()[0]
     assert run.status == RunStatus.INVALID
-    assert "INVALID" in _text(app)
+    text = _text(app)
+    assert "INVALID" in text
+    assert "Decision: invalid_due_to_validation" in text
     frames = [item.value for item in app.dataframe]
     assert any(
         isinstance(frame, pd.DataFrame) and "user_id_duplicates" in frame.to_string()

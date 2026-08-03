@@ -1,6 +1,31 @@
 from streamlit.testing.v1 import AppTest
 
 
+def test_decision_badges_show_complete_values() -> None:
+    decisions = (
+        "significant_positive",
+        "significant_negative",
+        "no_significant_difference",
+        "invalid_due_to_validation",
+        "invalid_due_to_metric",
+        "invalid_due_to_srm",
+    )
+    script = f"""
+from ab_test_lab.ui.components import render_decision_badge
+for decision in {decisions!r}:
+    render_decision_badge(decision)
+"""
+    app = AppTest.from_string(script).run()
+    assert not app.exception
+    rendered = "\n".join(
+        str(item.value)
+        for collection in (app.success, app.info, app.warning)
+        for item in collection
+    )
+    for decision in decisions:
+        assert f"Decision: {decision}" in rendered
+
+
 def test_continuous_presenter_formats_bootstrap_shares_as_percentages() -> None:
     script = """
 from ab_test_lab.ui.components import render_continuous_result
