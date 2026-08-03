@@ -216,3 +216,25 @@ and HTML artifacts are ignored by Git. Saved-run exit codes are `0` for complete
 `1` for a persisted invalid analysis, and `2` for input, storage, or rendering
 errors. See [storage and reports](docs/storage_and_reports.md) for schema,
 transactions, lifecycle, provenance, path safety, and comparison limitations.
+
+## Streamlit analyst UI
+
+Install the optional local interface and launch it from the repository:
+
+```bash
+.venv/bin/python -m pip install -e '.[dev,ui]'
+.venv/bin/python -m streamlit run src/ab_test_lab/ui/app.py
+```
+
+The UI provides Dashboard, New analysis, Run history, Run details, Compare runs,
+and Methodology pages. It uploads one CSV to `data/uploads`, previews and validates
+it on explicit actions, then calls the same Python registry orchestration used by
+saved CLI runs. Every UI run creates strict JSON and standalone HTML downloads.
+The database can be overridden with `AB_TEST_LAB_DATABASE`; dotenv files are not
+loaded and environment values are not displayed.
+
+Uploaded CSVs remain local. DuckDB stores metadata and SHA-256, not source rows.
+The interface has no authentication or multi-user guarantees and is intended for
+local analyst use. All existing CLI commands remain available. See the
+[Streamlit UI guide](docs/streamlit_ui.md) for architecture, upload security,
+state, privacy, testing, and limitations.

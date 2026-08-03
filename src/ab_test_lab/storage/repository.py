@@ -15,6 +15,7 @@ from ab_test_lab.storage.models import (
     ArtifactType,
     DatasetRecord,
     ExperimentRecord,
+    RegistrySummary,
     RunStatus,
     RunSummary,
 )
@@ -314,6 +315,73 @@ class DuckDBRepository:
             ).fetchall()
         return [record for row in rows if (record := self.get_run(row[0]))]
 
+    def get_registry_summary(self) -> RegistrySummary:
+        """Return registry-wide counts without applying history limits."""
+        with self._connection() as connection:
+            totals = connection.execute(
+                "SELECT (SELECT COUNT(*) FROM experiments), "
+                "(SELECT COUNT(*) FROM datasets), "
+                "(SELECT COUNT(*) FROM analysis_runs)"
+            ).fetchone()
+            if totals is None:
+                raise RuntimeError("registry summary query returned no row")
+            experiments, datasets, runs = totals
+            status_rows = connection.execute(
+                "SELECT status, COUNT(*) FROM analysis_runs GROUP BY status"
+            ).fetchall()
+            type_rows = connection.execute(
+                "SELECT analysis_type, COUNT(*) FROM analysis_runs "
+                "GROUP BY analysis_type"
+            ).fetchall()
+        statuses = {str(name): int(count) for name, count in status_rows}
+        types = {str(name): int(count) for name, count in type_rows}
+        return RegistrySummary(
+            experiments_count=int(experiments),
+            datasets_count=int(datasets),
+            runs_count=int(runs),
+            completed_count=statuses.get(RunStatus.COMPLETED.value, 0),
+            invalid_count=statuses.get(RunStatus.INVALID.value, 0),
+            failed_count=statuses.get(RunStatus.FAILED.value, 0),
+            conversion_runs_count=types.get(AnalysisType.CONVERSION.value, 0),
+            continuous_runs_count=types.get(AnalysisType.CONTINUOUS.value, 0),
+        )
+
+    def list_recent_runs(self, limit: int = 20) -> list[AnalysisRunRecord]:
+        """Return newest saved runs."""
+        return self.list_runs(limit=limit)
+
+    def count_runs_by_status(self) -> dict[str, int]:
+        """Count runs by persisted status."""
+        return self._count_runs("status")
+
+    def count_runs_by_analysis_type(self) -> dict[str, int]:
+        """Count runs by analysis type."""
+        return self._count_runs("analysis_type")
+
+    def count_runs_by_decision(self) -> dict[str, int]:
+        """Count runs by decision, using 'none' for missing decisions."""
+        with self._connection() as connection:
+            rows = connection.execute(
+                "SELECT COALESCE(decision, 'none'), COUNT(*) FROM analysis_runs "
+                "GROUP BY COALESCE(decision, 'none')"
+            ).fetchall()
+        return {str(name): int(count) for name, count in rows}
+
+    def _count_runs(self, column: str) -> dict[str, int]:
+        allowed = {"status", "analysis_type"}
+        if column not in allowed:
+            raise ValueError("unsupported run count dimension")
+        query = {
+            "status": "SELECT status, COUNT(*) FROM analysis_runs GROUP BY status",
+            "analysis_type": (
+                "SELECT analysis_type, COUNT(*) FROM analysis_runs "
+                "GROUP BY analysis_type"
+            ),
+        }[column]
+        with self._connection() as connection:
+            rows = connection.execute(query).fetchall()
+        return {str(name): int(count) for name, count in rows}
+
     def add_artifact(self, record: ArtifactRecord) -> ArtifactRecord:
         if self.get_run(record.run_id) is None:
             raise ValueError("run does not exist")
@@ -404,6 +472,9 @@ class DuckDBRepository:
                     ),
                     p_value=_number(result.get("p_value")),
                     srm_mismatch=_srm_value(result),
+                    difference_ci_low=_number(result.get("difference_ci_low")),
+                    difference_ci_high=_number(result.get("difference_ci_high")),
+                    code_version=run.code_version,
                 )
             )
         return summaries

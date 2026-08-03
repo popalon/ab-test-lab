@@ -116,3 +116,17 @@ class RunSummary(RegistryModel):
     difference: float | None
     p_value: float | None
     srm_mismatch: bool | None
+    difference_ci_low: float | None = None
+    difference_ci_high: float | None = None
+    code_version: str | None = None
+
+
+class RegistrySummary(RegistryModel):
+    experiments_count: int = Field(ge=0)
+    datasets_count: int = Field(ge=0)
+    runs_count: int = Field(ge=0)
+    completed_count: int = Field(ge=0)
+    invalid_count: int = Field(ge=0)
+    failed_count: int = Field(ge=0)
+    conversion_runs_count: int = Field(ge=0)
+    continuous_runs_count: int = Field(ge=0)

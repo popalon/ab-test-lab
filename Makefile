@@ -1,6 +1,6 @@
 PYTHON := .venv/bin/python
 
-.PHONY: test lint format demo validate-demo analyze-demo analyze-revenue-demo analyze-session-demo registry-demo registry-revenue-demo history-demo
+.PHONY: test lint format demo validate-demo analyze-demo analyze-revenue-demo analyze-session-demo registry-demo registry-revenue-demo history-demo ui-install ui ui-headless ui-test
 
 test:
 	$(PYTHON) -m pytest
@@ -64,3 +64,15 @@ registry-revenue-demo:
 
 history-demo:
 	$(PYTHON) -m ab_test_lab history --database data/ab_test_lab.duckdb
+
+ui-install:
+	$(PYTHON) -m pip install -e '.[dev,ui]'
+
+ui:
+	$(PYTHON) -m streamlit run src/ab_test_lab/ui/app.py
+
+ui-headless:
+	$(PYTHON) -m streamlit run src/ab_test_lab/ui/app.py --server.headless true
+
+ui-test:
+	$(PYTHON) -m pytest tests/ui
