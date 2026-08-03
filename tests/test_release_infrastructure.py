@@ -6,7 +6,15 @@ from importlib import resources
 from importlib.metadata import version
 from pathlib import Path
 
-from scripts.release_check import check_repository
+from scripts.release_check import (
+    MARKDOWN_LINK,
+    README_SECTIONS,
+    REQUIRED_DOCUMENTS,
+    SCREENSHOTS,
+    check_documentation,
+    check_markdown_links,
+    check_repository,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -71,3 +79,64 @@ def test_ci_security_permissions_and_matrix() -> None:
     assert matrix is not None
     versions = {item.strip(' "') for item in matrix.group(1).split(",")}
     assert versions == {"3.12", "3.13", "3.14"}
+
+
+def test_public_documentation_contract() -> None:
+    assert check_documentation(ROOT) == []
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    for section in README_SECTIONS:
+        assert re.search(rf"(?mi)^##\s+{re.escape(section)}(?:\s|$)", readme)
+    for document in REQUIRED_DOCUMENTS:
+        assert (ROOT / document).is_file()
+        assert (ROOT / document).read_text(encoding="utf-8").strip()
+    assert (ROOT / "docs/architecture.md").read_text(
+        encoding="utf-8"
+    ).count("```mermaid") >= 2
+
+
+def test_changelog_license_and_screenshot_contract() -> None:
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    for release in ("1.0.0", "0.4.0", "0.3.0", "0.2.0", "0.1.0"):
+        assert f"## [{release}]" in changelog
+    assert "## [1.0.0] - Unreleased" in changelog
+    license_text = (ROOT / "LICENSE").read_text(encoding="utf-8")
+    assert "Copyright (c) 2026 Mikhail Sherazadishvili" in license_text
+    checklist = (ROOT / "docs/screenshots_checklist.md").read_text(encoding="utf-8")
+    assert all(filename in checklist for filename in SCREENSHOTS)
+
+
+def test_release_check_detects_missing_required_document(tmp_path: Path) -> None:
+    errors = check_documentation(tmp_path)
+    assert "missing required document: docs/architecture.md" in errors
+
+
+def test_markdown_link_validation_boundaries(tmp_path: Path) -> None:
+    document = tmp_path / "README.md"
+    document.write_text(
+        "[external](https://example.com/file.md)\n"
+        "[mail](mailto:owner@example.com)\n"
+        "[section](#local-section)\n",
+        encoding="utf-8",
+    )
+    assert check_markdown_links(tmp_path, [document]) == []
+    document.write_text("[broken](docs/missing.md)\n", encoding="utf-8")
+    errors = check_markdown_links(tmp_path, [document])
+    assert errors == ["broken local Markdown link in README.md: docs/missing.md"]
+
+
+def test_missing_local_screenshot_image_is_detected(tmp_path: Path) -> None:
+    document = tmp_path / "README.md"
+    document.write_text("![result](docs/result.png)\n", encoding="utf-8")
+    errors = check_markdown_links(tmp_path, [document])
+    assert errors == ["broken local Markdown image in README.md: docs/result.png"]
+
+
+def test_readme_has_no_fake_repository_or_screenshot_images() -> None:
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "github.com/" not in readme.lower()
+    local_images = [
+        target
+        for marker, target in MARKDOWN_LINK.findall(readme)
+        if marker and not target.startswith(("http://", "https://"))
+    ]
+    assert local_images == []

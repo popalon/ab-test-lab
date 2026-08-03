@@ -10,6 +10,7 @@ import tomllib
 from collections.abc import Iterable
 from importlib import resources
 from pathlib import Path, PurePosixPath
+from urllib.parse import unquote
 
 REQUIRED_FILES = (
     "pyproject.toml",
@@ -18,6 +19,41 @@ REQUIRED_FILES = (
     "compose.yaml",
     ".github/workflows/ci.yml",
 )
+
+REQUIRED_DOCUMENTS = (
+    "README.md",
+    "docs/architecture.md",
+    "docs/portfolio_case_study.md",
+    "docs/demo_walkthrough.md",
+    "docs/deployment.md",
+    "docs/release_checklist.md",
+    "docs/screenshots_checklist.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "LICENSE",
+)
+
+README_SECTIONS = (
+    "Quick start",
+    "Docker quick start",
+    "Architecture",
+    "Statistical methodology",
+    "Limitations",
+    "Privacy",
+    "License",
+)
+
+SCREENSHOTS = (
+    "dashboard.png",
+    "new-analysis.png",
+    "conversion-result.png",
+    "continuous-result.png",
+    "run-history.png",
+    "compare-runs.png",
+)
+
+MARKDOWN_LINK = re.compile(r"(!?)\[[^]]*]\(([^)\s]+)(?:\s+[^)]*)?\)")
 
 
 def _tracked_files(root: Path) -> tuple[str, ...]:
@@ -114,6 +150,98 @@ def check_repository(
     else:
         for path in sorted(item for item in tracked if _runtime_artifact(item)):
             errors.append(f"runtime artifact is tracked by Git: {path}")
+    errors.extend(check_documentation(root))
+    return errors
+
+
+def check_markdown_links(root: Path, documents: Iterable[Path]) -> list[str]:
+    """Return broken local Markdown links and images without network requests."""
+    errors: list[str] = []
+    for document in documents:
+        try:
+            text = document.read_text(encoding="utf-8")
+        except OSError as error:
+            errors.append(f"Markdown file cannot be read: {document}: {error}")
+            continue
+        for image_marker, raw_target in MARKDOWN_LINK.findall(text):
+            target = raw_target.strip("<>")
+            lowered = target.lower()
+            if lowered.startswith(("http://", "https://", "mailto:")):
+                continue
+            if target.startswith("#"):
+                continue
+            path_text = unquote(target.split("#", maxsplit=1)[0])
+            path_text = path_text.split("?", maxsplit=1)[0]
+            if not path_text:
+                continue
+            resolved = (document.parent / path_text).resolve()
+            if not resolved.exists():
+                kind = "image" if image_marker else "link"
+                relative_document = document.relative_to(root)
+                errors.append(
+                    f"broken local Markdown {kind} in {relative_document}: {target}"
+                )
+    return errors
+
+
+def check_documentation(root: Path) -> list[str]:
+    """Validate required public documentation and its local references."""
+    errors: list[str] = []
+    texts: dict[str, str] = {}
+    for relative in REQUIRED_DOCUMENTS:
+        path = root / relative
+        text = _read(path, errors)
+        if not path.is_file():
+            errors.append(f"missing required document: {relative}")
+        elif not text.strip():
+            errors.append(f"required document is empty: {relative}")
+        texts[relative] = text
+
+    readme = texts["README.md"]
+    for section in README_SECTIONS:
+        if re.search(rf"(?mi)^##\s+{re.escape(section)}(?:\s|$)", readme) is None:
+            errors.append(f"README is missing required section: {section}")
+    if "github.com/" in readme.lower():
+        errors.append("README contains a GitHub repository URL before configuration")
+    image_targets = [
+        target for marker, target in MARKDOWN_LINK.findall(readme) if marker
+    ]
+    if any(
+        "actions/workflows" in target or "ci" in target.lower()
+        for target in image_targets
+    ):
+        errors.append("README contains a CI badge before repository configuration")
+
+    architecture = texts["docs/architecture.md"]
+    if architecture.count("```mermaid") < 2:
+        errors.append("architecture must contain at least two Mermaid blocks")
+
+    changelog = texts["CHANGELOG.md"]
+    for release in ("1.0.0", "0.4.0", "0.3.0", "0.2.0", "0.1.0"):
+        if f"## [{release}]" not in changelog:
+            errors.append(f"changelog is missing release: {release}")
+    if re.search(r"(?m)^## \[1\.0\.0] - Unreleased$", changelog) is None:
+        errors.append("changelog 1.0.0 must be marked Unreleased")
+
+    screenshots = texts["docs/screenshots_checklist.md"]
+    for filename in SCREENSHOTS:
+        if filename not in screenshots:
+            errors.append(f"screenshot checklist is missing: {filename}")
+
+    license_text = texts["LICENSE"]
+    if "Copyright (c) 2026 Mikhail Sherazadishvili" not in license_text:
+        errors.append("LICENSE has incorrect copyright name or year")
+
+    markdown_documents = [root / "README.md", root / "CHANGELOG.md"]
+    markdown_documents.extend((root / "docs").glob("**/*.md"))
+    markdown_documents.extend(
+        root / name for name in ("CONTRIBUTING.md", "SECURITY.md")
+    )
+    errors.extend(
+        check_markdown_links(
+            root, (path for path in markdown_documents if path.is_file())
+        )
+    )
     return errors
 
 
