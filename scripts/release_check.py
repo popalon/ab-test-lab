@@ -282,8 +282,8 @@ def check_documentation(root: Path) -> list[str]:
     for release in ("1.0.0", "0.4.0", "0.3.0", "0.2.0", "0.1.0"):
         if f"## [{release}]" not in changelog:
             errors.append(f"changelog is missing release: {release}")
-    if re.search(r"(?m)^## \[1\.0\.0] - Unreleased$", changelog) is None:
-        errors.append("changelog 1.0.0 must be marked Unreleased")
+    if re.search(r"(?m)^## \[1\.0\.0] - 2026-08-03$", changelog) is None:
+        errors.append("changelog 1.0.0 must use release date 2026-08-03")
 
     screenshots = texts["docs/screenshots_checklist.md"]
     for filename in SCREENSHOTS:

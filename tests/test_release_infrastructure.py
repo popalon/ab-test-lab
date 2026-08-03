@@ -100,7 +100,7 @@ def test_changelog_license_and_screenshot_contract() -> None:
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     for release in ("1.0.0", "0.4.0", "0.3.0", "0.2.0", "0.1.0"):
         assert f"## [{release}]" in changelog
-    assert "## [1.0.0] - Unreleased" in changelog
+    assert "## [1.0.0] - 2026-08-03" in changelog
     license_text = (ROOT / "LICENSE").read_text(encoding="utf-8")
     assert "Copyright (c) 2026 Mikhail Sherazadishvili" in license_text
     checklist = (ROOT / "docs/screenshots_checklist.md").read_text(encoding="utf-8")

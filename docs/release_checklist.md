@@ -29,7 +29,7 @@
 - [x] Deployment documentation written
 - [x] Release screenshots captured and reviewed
 - [x] Clean-provenance demo run captured for screenshots
-- [ ] Changelog 1.0.0 release date set
+- [x] Changelog 1.0.0 release date set
 
 ## Publication
 
