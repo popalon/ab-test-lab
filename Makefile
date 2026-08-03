@@ -1,6 +1,6 @@
 PYTHON := .venv/bin/python
 
-.PHONY: test lint format demo validate-demo analyze-demo
+.PHONY: test lint format demo validate-demo analyze-demo analyze-revenue-demo analyze-session-demo
 
 test:
 	$(PYTHON) -m pytest
@@ -33,3 +33,19 @@ analyze-demo:
 		--target-power 0.80 \
 		--practical-threshold 0.005 \
 		--json-output data/processed/conversion_analysis.json
+
+analyze-revenue-demo:
+	$(PYTHON) -m ab_test_lab analyze-continuous data/demo/experiment.csv \
+		--metric revenue --mode revenue-per-user \
+		--control control --treatment treatment \
+		--allocation control=0.5,treatment=0.5 \
+		--bootstrap-iterations 5000 --bootstrap-seed 42 \
+		--json-output data/processed/revenue_analysis.json
+
+analyze-session-demo:
+	$(PYTHON) -m ab_test_lab analyze-continuous data/demo/experiment.csv \
+		--metric session_duration --mode generic --missing-policy error \
+		--control control --treatment treatment \
+		--allocation control=0.5,treatment=0.5 \
+		--bootstrap-iterations 5000 --bootstrap-seed 42 \
+		--json-output data/processed/session_analysis.json

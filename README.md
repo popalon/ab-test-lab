@@ -121,3 +121,48 @@ The command exits with `0` after a valid analysis, including a non-significant
 result; `1` when validation fails or SRM is detected; and `2` for input or
 configuration errors. See [`docs/statistical_methodology.md`](docs/statistical_methodology.md)
 for formulas, assumptions, and interpretation limits.
+
+## Continuous metric analysis
+
+Revenue per assigned user treats missing non-converter revenue as zero internally:
+
+```bash
+.venv/bin/python -m ab_test_lab analyze-continuous data/demo/experiment.csv \
+  --metric revenue --mode revenue-per-user \
+  --control control --treatment treatment \
+  --allocation control=0.5,treatment=0.5 \
+  --practical-threshold 10 --bootstrap-iterations 5000 \
+  --bootstrap-seed 42 --json-output data/processed/revenue_analysis.json
+```
+
+Average revenue among converters uses `--mode revenue-converted-only`. It answers
+a conditional average-check question, not revenue per assigned user, and emits a
+selection-bias warning because treatment can change the converter population.
+
+Analyze session duration or another numeric column in generic mode:
+
+```bash
+.venv/bin/python -m ab_test_lab analyze-continuous data/demo/experiment.csv \
+  --metric session_duration --mode generic --missing-policy error \
+  --control control --treatment treatment \
+  --allocation control=0.5,treatment=0.5 --bootstrap-iterations 5000 \
+  --bootstrap-seed 42
+```
+
+Generic missing policies are `error`, `drop`, and `zero`; drop and zero affect only
+internal arrays and are disclosed in warnings. The analysis reports Welch's t-test,
+a Welch–Satterthwaite interval for the mean difference, reproducible percentile
+bootstrap uncertainty, and signed Hedges' g. Practical significance uses the
+metric's original units and remains separate from statistical significance.
+
+Exit code `0` means analysis completed, including a non-significant result; `1`
+means blocking validation, metric eligibility, or SRM failure; `2` means an input
+or configuration error. See
+[`docs/continuous_methodology.md`](docs/continuous_methodology.md) for assumptions,
+heavy-tail caveats, converted-only selection bias, and bootstrap limitations.
+
+For revenue per user, the report separately shows `Source nulls treated as zero`;
+these rows remain included observations and are never counted as excluded. Bootstrap
+`replicates above zero` and `replicates below zero` are empirical fractions of the
+resampled mean differences. They are not Bayesian posterior probabilities and do
+not represent the probability that a hypothesis is true.

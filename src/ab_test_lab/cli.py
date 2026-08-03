@@ -6,8 +6,19 @@ from typing import Annotated
 import pandas as pd
 import typer
 
+from ab_test_lab.analysis.continuous_engine import analyze_continuous
+from ab_test_lab.analysis.continuous_reporting import (
+    format_continuous_analysis,
+    write_continuous_json,
+)
 from ab_test_lab.analysis.engine import analyze_conversion
-from ab_test_lab.analysis.models import AlternativeHypothesis, AnalysisDecision
+from ab_test_lab.analysis.models import (
+    AlternativeHypothesis,
+    AnalysisDecision,
+    ContinuousAnalysisDecision,
+    ContinuousMetricMode,
+    MissingValuePolicy,
+)
 from ab_test_lab.analysis.reporting import format_analysis, write_analysis_json
 from ab_test_lab.config import (
     DEFAULT_ALLOCATION,
@@ -223,5 +234,76 @@ def analyze_conversion_file(
     if result.decision in {
         AnalysisDecision.INVALID_DUE_TO_VALIDATION,
         AnalysisDecision.INVALID_DUE_TO_SRM,
+    }:
+        raise typer.Exit(code=1)
+
+
+@app.command("analyze-continuous")
+def analyze_continuous_file(
+    file: Annotated[Path, typer.Argument(help="Experiment CSV file.")],
+    metric: Annotated[str, typer.Option(help="Numeric metric column.")],
+    mode: Annotated[
+        str,
+        typer.Option(help="generic, revenue-per-user, or revenue-converted-only."),
+    ] = "generic",
+    control: Annotated[str, typer.Option(help="Control variant name.")] = "control",
+    treatment: Annotated[
+        str, typer.Option(help="Treatment variant name.")
+    ] = "treatment",
+    missing_policy: Annotated[
+        str, typer.Option(help="error, drop, or zero.")
+    ] = "error",
+    alpha: Annotated[float, typer.Option(help="Welch-test significance level.")] = 0.05,
+    alternative: Annotated[
+        str, typer.Option(help="two-sided, greater, or less.")
+    ] = "two-sided",
+    allocation: Annotated[
+        str | None, typer.Option(help="Expected variant=share pairs.")
+    ] = None,
+    srm_alpha: Annotated[float, typer.Option(help="SRM significance level.")] = 0.01,
+    practical_threshold: Annotated[
+        float | None, typer.Option(help="Practical difference in metric units.")
+    ] = None,
+    bootstrap_iterations: Annotated[
+        int, typer.Option(help="Percentile bootstrap iterations.")
+    ] = 5000,
+    bootstrap_seed: Annotated[
+        int, typer.Option(help="Explicit bootstrap random seed.")
+    ] = 42,
+    json_output: Annotated[
+        Path | None, typer.Option(help="Optional JSON report destination.")
+    ] = None,
+) -> None:
+    """Analyze one continuous metric with Welch and percentile bootstrap."""
+    try:
+        data = pd.read_csv(file)
+        result = analyze_continuous(
+            data,
+            metric=metric,
+            control_variant=control,
+            treatment_variant=treatment,
+            metric_mode=ContinuousMetricMode(mode),
+            missing_policy=MissingValuePolicy(missing_policy),
+            alpha=alpha,
+            alternative=AlternativeHypothesis(alternative),
+            expected_allocation=_parse_allocation(allocation),
+            srm_alpha=srm_alpha,
+            practical_significance_threshold=practical_threshold,
+            bootstrap_iterations=bootstrap_iterations,
+            bootstrap_seed=bootstrap_seed,
+        )
+        if json_output is not None:
+            write_continuous_json(result, json_output)
+    except (OSError, pd.errors.ParserError, UnicodeError, ValueError) as error:
+        typer.echo(f"Continuous analysis input error: {error}", err=True)
+        raise typer.Exit(code=2) from error
+
+    typer.echo(format_continuous_analysis(result))
+    if json_output is not None:
+        typer.echo(f"JSON report: {json_output.resolve()}")
+    if result.decision in {
+        ContinuousAnalysisDecision.INVALID_DUE_TO_VALIDATION,
+        ContinuousAnalysisDecision.INVALID_DUE_TO_METRIC,
+        ContinuousAnalysisDecision.INVALID_DUE_TO_SRM,
     }:
         raise typer.Exit(code=1)

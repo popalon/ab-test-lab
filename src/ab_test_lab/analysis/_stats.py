@@ -77,3 +77,26 @@ def chi_square_goodness_of_fit(
     module = import_module("scipy.stats")
     function = cast(Callable[..., tuple[float, float]], vars(module)["chisquare"])
     return function(observed, f_exp=expected)
+
+
+def welch_t_test(
+    treatment: object, control: object, *, alternative: str
+) -> tuple[float, float]:
+    """Call scipy.stats.ttest_ind through a typed boundary."""
+    module = import_module("scipy.stats")
+    function = cast(Callable[..., tuple[float, float]], vars(module)["ttest_ind"])
+    return function(
+        treatment,
+        control,
+        equal_var=False,
+        nan_policy="raise",
+        alternative=alternative,
+    )
+
+
+def student_t_critical(probability: float, degrees_of_freedom: float) -> float:
+    """Return a Student t quantile through a typed SciPy boundary."""
+    module = import_module("scipy.stats")
+    distribution = vars(module)["t"]
+    function = cast(Callable[[float, float], float], distribution.ppf)
+    return function(probability, degrees_of_freedom)

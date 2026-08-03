@@ -4,11 +4,18 @@ import json
 from math import isfinite
 from pathlib import Path
 
+from pydantic import BaseModel
+
 from ab_test_lab.analysis.models import ConversionAnalysisResult
 
 
 def analysis_to_dict(result: ConversionAnalysisResult) -> dict[str, object]:
     """Return a standard-library JSON-compatible analysis dictionary."""
+    return model_to_dict(result)
+
+
+def model_to_dict(result: BaseModel) -> dict[str, object]:
+    """Serialize a result model and reject every non-finite number."""
     payload = result.model_dump(mode="json")
     _ensure_finite(payload)
     return payload
@@ -121,11 +128,16 @@ def format_analysis(result: ConversionAnalysisResult) -> str:
 
 def write_analysis_json(result: ConversionAnalysisResult, output: str | Path) -> Path:
     """Write a strict UTF-8 JSON analysis report with parent creation."""
+    return write_model_json(result, output)
+
+
+def write_model_json(result: BaseModel, output: str | Path) -> Path:
+    """Write any analysis result as strict UTF-8 JSON."""
     output_path = Path(output)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(
         json.dumps(
-            analysis_to_dict(result),
+            model_to_dict(result),
             ensure_ascii=False,
             indent=2,
             allow_nan=False,
