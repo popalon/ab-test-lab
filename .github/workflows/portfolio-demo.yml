@@ -6,7 +6,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 jobs:
   ui-demo:
     runs-on: ubuntu-latest
@@ -29,13 +28,7 @@ jobs:
         run: |
           python -m ruff check --select I,F401 --fix scripts/capture_portfolio.py scripts/emit_evidence.py src/ab_test_lab/ui/pages/compare_runs.py src/ab_test_lab/ui/pages/history.py src/ab_test_lab/ui/components.py
           python -m ruff format scripts/capture_portfolio.py scripts/emit_evidence.py src/ab_test_lab/ui/pages/compare_runs.py src/ab_test_lab/ui/pages/history.py src/ab_test_lab/ui/components.py
-      - uses: actions/download-artifact@v4
-        with:
-          name: ab-test-lab-ui-demo
-          run-id: 46554145908
-          github-token: ${{ github.token }}
-          path: ${{ env.PORTFOLIO_OUTPUT }}
-      - run: python scripts/capture_portfolio.py --reuse-saved-results
+      - run: python scripts/capture_portfolio.py
       - name: Export data-backed HH graphics independently of browser capture
         if: always()
         run: python scripts/portfolio_graphics.py
