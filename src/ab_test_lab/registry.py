@@ -174,8 +174,11 @@ def _save_artifacts(
         if output in {database.resolve(), Path(dataset.source_path).resolve()}:
             raise ValueError("artifact cannot overwrite the registry or input CSV")
         if repository.artifact_path_is_registered(output):
-            own = [a for a in repository.list_artifacts(run.run_id)
-                   if Path(a.path) == output and a.artifact_type == kind]
+            own = [
+                a
+                for a in repository.list_artifacts(run.run_id)
+                if Path(a.path) == output and a.artifact_type == kind
+            ]
             if not restore_missing or output.exists() or len(own) != 1:
                 raise FileExistsError("registered artifact paths are immutable")
             restoring[output] = own[0]
@@ -212,8 +215,11 @@ def _save_artifacts(
                 write_html_report(context, temporary, overwrite=True)
             records.append(
                 ArtifactRecord(
-                    artifact_id=(restoring[output].artifact_id
-                                 if output in restoring else str(uuid4())),
+                    artifact_id=(
+                        restoring[output].artifact_id
+                        if output in restoring
+                        else str(uuid4())
+                    ),
                     run_id=run.run_id,
                     artifact_type=kind,
                     path=str(output),
@@ -408,8 +414,12 @@ def export_saved_artifacts(
 
 
 def export_saved_report(
-    repository: DuckDBRepository, run_id: str, output: Path, *, overwrite: bool,
-    restore_missing: bool = False
+    repository: DuckDBRepository,
+    run_id: str,
+    output: Path,
+    *,
+    overwrite: bool,
+    restore_missing: bool = False,
 ) -> ArtifactRecord:
     """Export HTML solely from persisted registry records."""
     return export_saved_artifacts(

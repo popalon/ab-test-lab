@@ -409,15 +409,24 @@ class DuckDBRepository:
                 if restore_missing:
                     old = connection.execute(
                         "SELECT run_id, path, artifact_type FROM artifacts "
-                        "WHERE artifact_id=?", [record.artifact_id]
+                        "WHERE artifact_id=?",
+                        [record.artifact_id],
                     ).fetchone()
                     if old is not None:
-                        if old != (record.run_id, record.path, record.artifact_type.value):
+                        if old != (
+                            record.run_id,
+                            record.path,
+                            record.artifact_type.value,
+                        ):
                             raise ValueError("artifact identity mismatch")
                         connection.execute(
                             "UPDATE artifacts SET sha256=?, created_at=? "
-                            "WHERE artifact_id=?", [record.sha256,
-                            _db_datetime(record.created_at), record.artifact_id]
+                            "WHERE artifact_id=?",
+                            [
+                                record.sha256,
+                                _db_datetime(record.created_at),
+                                record.artifact_id,
+                            ],
                         )
                         continue
                 connection.execute(

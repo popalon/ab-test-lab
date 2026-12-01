@@ -157,7 +157,8 @@ def test_failed_overwrite_restores_unregistered_file(
 
 
 def test_missing_html_is_restored_with_current_registry_hash(
-    experiment_csv: Path, tmp_path: Path,
+    experiment_csv: Path,
+    tmp_path: Path,
 ) -> None:
     from ab_test_lab.registry import export_saved_report
 
