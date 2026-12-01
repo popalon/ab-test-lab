@@ -161,7 +161,8 @@ def _save_artifacts(
     targets = [
         (kind, output.resolve())
         for kind, output in (
-            (ArtifactType.JSON, json_output), (ArtifactType.HTML, html_output)
+            (ArtifactType.JSON, json_output),
+            (ArtifactType.HTML, html_output),
         )
         if output is not None
     ]
@@ -192,19 +193,27 @@ def _save_artifacts(
                 if run.result is None:
                     raise ValueError("completed run has no result")
                 temporary.write_text(
-                    json.dumps(run.result, ensure_ascii=False, indent=2, allow_nan=False)
-                    + "\n", encoding="utf-8"
+                    json.dumps(
+                        run.result, ensure_ascii=False, indent=2, allow_nan=False
+                    )
+                    + "\n",
+                    encoding="utf-8",
                 )
             else:
                 context = build_report_context(
                     experiment, dataset, run, database_path=database
                 )
                 write_html_report(context, temporary, overwrite=True)
-            records.append(ArtifactRecord(
-                artifact_id=str(uuid4()), run_id=run.run_id, artifact_type=kind,
-                path=str(output), sha256=sha256_file(temporary),
-                created_at=datetime.now(UTC),
-            ))
+            records.append(
+                ArtifactRecord(
+                    artifact_id=str(uuid4()),
+                    run_id=run.run_id,
+                    artifact_type=kind,
+                    path=str(output),
+                    sha256=sha256_file(temporary),
+                    created_at=datetime.now(UTC),
+                )
+            )
         for output, temporary in staged:
             if overwrite and output.exists():
                 backup = output.with_name(f".ab-test-lab-{uuid4().hex}.backup")
@@ -350,15 +359,24 @@ def execute_saved_analysis(
         raise
 
     artifacts = _save_artifacts(
-        repository, experiment, dataset, run, database,
-        json_output=json_output, html_output=html_output,
+        repository,
+        experiment,
+        dataset,
+        run,
+        database,
+        json_output=json_output,
+        html_output=html_output,
     )
     return SavedRunOutcome(run=run, dataset=dataset, artifacts=artifacts)
 
 
 def export_saved_artifacts(
-    repository: DuckDBRepository, run_id: str, *,
-    json_output: Path | None, html_output: Path | None, overwrite: bool = False,
+    repository: DuckDBRepository,
+    run_id: str,
+    *,
+    json_output: Path | None,
+    html_output: Path | None,
+    overwrite: bool = False,
 ) -> list[ArtifactRecord]:
     """Export a complete batch solely from the already persisted result."""
     run = repository.get_run(run_id)
@@ -369,8 +387,14 @@ def export_saved_artifacts(
     if experiment is None or dataset is None:
         raise ValueError("run references missing registry records")
     return _save_artifacts(
-        repository, experiment, dataset, run, repository.path,
-        json_output=json_output, html_output=html_output, overwrite=overwrite,
+        repository,
+        experiment,
+        dataset,
+        run,
+        repository.path,
+        json_output=json_output,
+        html_output=html_output,
+        overwrite=overwrite,
     )
 
 
@@ -379,7 +403,11 @@ def export_saved_report(
 ) -> ArtifactRecord:
     """Export HTML solely from persisted registry records."""
     return export_saved_artifacts(
-        repository, run_id, json_output=None, html_output=output, overwrite=overwrite,
+        repository,
+        run_id,
+        json_output=None,
+        html_output=output,
+        overwrite=overwrite,
     )[0]
 
 

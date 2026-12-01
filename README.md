@@ -333,3 +333,7 @@ See the [screenshot checklist](docs/screenshots_checklist.md).
 ## License
 
 Released under the [MIT License](LICENSE).
+
+## Interpretation and reliable exports
+
+Read [statistical limits](docs/statistical_limits.md) before interpreting sparse data, repeated observations or power. [Artifact consistency](docs/artifact_consistency.md) explains how saved results survive export failures and the limits of filesystem/database atomicity.

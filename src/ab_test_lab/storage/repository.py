@@ -397,14 +397,23 @@ class DuckDBRepository:
         """Register a complete export batch in one DuckDB transaction."""
         with self._transaction() as connection:
             for record in records:
-                if connection.execute(
-                    "SELECT 1 FROM analysis_runs WHERE run_id=?", [record.run_id]
-                ).fetchone() is None:
+                if (
+                    connection.execute(
+                        "SELECT 1 FROM analysis_runs WHERE run_id=?", [record.run_id]
+                    ).fetchone()
+                    is None
+                ):
                     raise ValueError("run does not exist")
                 connection.execute(
                     "INSERT INTO artifacts VALUES (?, ?, ?, ?, ?, ?)",
-                    [record.artifact_id, record.run_id, record.artifact_type.value,
-                     record.path, record.sha256, _db_datetime(record.created_at)],
+                    [
+                        record.artifact_id,
+                        record.run_id,
+                        record.artifact_type.value,
+                        record.path,
+                        record.sha256,
+                        _db_datetime(record.created_at),
+                    ],
                 )
         return records
 

@@ -8,7 +8,6 @@ import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
-from uuid import uuid4
 
 import pandas as pd
 from pydantic import BaseModel, ConfigDict
@@ -261,7 +260,8 @@ class UiService:
         if outcome.run.result is None:
             return outcome
         artifacts = export_saved_artifacts(
-            self.repository, outcome.run.run_id,
+            self.repository,
+            outcome.run.run_id,
             json_output=self.config.json_directory / f"{outcome.run.run_id}.json",
             html_output=self.config.reports_directory / f"{outcome.run.run_id}.html",
         )

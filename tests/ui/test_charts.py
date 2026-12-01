@@ -64,3 +64,15 @@ def test_analysis_charts_have_labels_zero_lines_and_finite_json() -> None:
     for figure in figures:
         assert figure.layout.title.text
         json.dumps(figure.to_plotly_json(), allow_nan=False)
+
+
+def test_wilson_chart_preserves_asymmetric_lower_bound() -> None:
+    group = {
+        "conversion_rate": 0.1, "confidence_interval_low": 0.03,
+        "confidence_interval_high": 0.21,
+    }
+    figure = build_conversion_rates_figure({"control": group, "treatment": group})
+    errors = figure.data[0].error_y
+    assert errors.symmetric is False
+    assert all(abs(value - 0.07) < 1e-12 for value in errors.arrayminus)
+    assert all(abs(value - 0.11) < 1e-12 for value in errors.array)
