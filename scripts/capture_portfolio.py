@@ -235,7 +235,7 @@ def main() -> None:
                     "analysis_commit": saved.get("commit"),
                     "reused_results": "--reuse-saved-results" in sys.argv,
                     "screenshots": sorted(p.name for p in screenshots.glob("*.png")),
-                    "readiness": "page sentinels, Plotly SVG, no stale state, bounded settle",
+                    "readiness": "sentinels, Plotly SVG, no stale state, settle",
                 },
                 indent=2,
             )
