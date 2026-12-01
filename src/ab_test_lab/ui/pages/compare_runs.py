@@ -71,11 +71,13 @@ def page() -> None:
             hide_index=True,
             width="stretch",
             column_order=(
-                "run_id",
                 "status",
                 "decision",
                 "difference",
                 "p_value",
+                "difference_ci_low",
+                "difference_ci_high",
+                "run_id",
                 "started_at",
                 "dataset_sha256",
                 "control_value",
@@ -85,8 +87,6 @@ def page() -> None:
                 "experiment_id",
                 "metric",
                 "metric_mode",
-                "difference_ci_low",
-                "difference_ci_high",
                 "code_version",
             ),
             column_config={

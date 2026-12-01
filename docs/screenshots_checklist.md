@@ -1,37 +1,16 @@
-# Screenshot checklist
+# Screenshot verification — iteration 1.2
 
-## Source and privacy
+PASS: Dashboard, New Analysis, Conversion, Continuous, Run History, Compare Runs.
+Real Streamlit/Playwright capture run 46556130095; synthetic 10,000-row data; saved analysis commit cb94326c45f84809518374a40f5c4ce85ef28b9a; capture commit f039381de8106012e308be41ffc9b5bd8621506f.
+All six PNGs were visually inspected at full resolution. No skeleton loaders, open dropdowns or faded rerun states remain. Conversion/continuous p-values, confidence intervals, SRM, MDE and decisions are readable.
+Long paths/metadata use the app's normal horizontal table scrolling. Compare is not a new experiment.
+Earlier failed capture attempts are excluded from published assets. See [gallery](portfolio_demo.md).
 
-- [x] Use only `data/demo/experiment.csv`.
-- [ ] Clear the registry or create a separate demo DuckDB.
-- [x] Create runs from a clean Git tree so provenance has no dirty warning.
-- [x] Do not show home-directory paths.
-- [x] Do not show email addresses or personal identifiers.
-- [x] Do not show real user CSVs or other personal data.
-- [ ] Do not show terminal history.
-- [ ] Do not create fake or AI-generated screenshots.
-- [ ] Do not edit displayed numerical results.
+## Files
 
-## Capture consistency
-
-- [ ] Use a window of at least 1440×900.
-- [ ] Use the same browser zoom for every image.
-- [x] Check that labels, values, warnings, and provenance are readable.
-- [x] Confirm no dirty-provenance warning is visible.
-- [ ] Crop consistently without hiding important context.
-
-## Required pages and filenames
-
-- [x] `dashboard.png` — populated KPIs and charts; recent runs are outside this crop.
-- [x] `new-analysis.png` — uploaded CSV and configuration controls; the data preview is outside this crop.
-- [x] `conversion-result.png` — conversion KPIs, intervals, and decision; the SRM panel is outside this crop.
-- [x] `continuous-result.png` — revenue-per-user statistics, intervals, and decision; bootstrap shares are outside this crop.
-- [x] `run-history.png` — saved completed runs and filters.
-- [x] `compare-runs.png` — two compatible runs, table, and effect chart.
-
-## Final review
-
-- [x] All six filenames match exactly.
-- [x] Only synthetic demo results are visible.
-- [ ] No browser extensions, notifications, or unrelated tabs are visible.
-- [ ] Numbers match application output and were not manually changed.
+- [dashboard.png](assets/dashboard.png) — PASS, actual application capture.
+- [new-analysis.png](assets/new-analysis.png) — PASS, actual application capture.
+- [conversion-result.png](assets/conversion-result.png) — PASS, actual application capture.
+- [continuous-result.png](assets/continuous-result.png) — PASS, actual application capture.
+- [run-history.png](assets/run-history.png) — PASS, actual application capture.
+- [compare-runs.png](assets/compare-runs.png) — PASS, actual application capture.

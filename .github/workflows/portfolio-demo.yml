@@ -1,0 +1,34 @@
+name: Reproducible UI demonstration
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ui-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MPLBACKEND: Agg
+    steps:
+      - name: Set disposable runtime paths
+        run: |
+          echo "PORTFOLIO_OUTPUT=$RUNNER_TEMP/portfolio-output" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[dev,ui]' playwright matplotlib
+      - run: python -m playwright install --with-deps chromium
+      - run: mkdir -p "$PORTFOLIO_OUTPUT"
+      - run: python -m pip freeze > "$PORTFOLIO_OUTPUT/environment.txt"
+      - run: python scripts/capture_portfolio.py
+      - name: Export data-backed HH graphics independently of browser capture
+        if: always()
+        run: python scripts/portfolio_graphics.py
+      - name: Save actual browser captures, results and environment
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ab-test-lab-ui-demo
+          path: ${{ env.PORTFOLIO_OUTPUT }}
+          retention-days: 7
