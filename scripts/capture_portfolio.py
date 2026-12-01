@@ -145,52 +145,61 @@ def main() -> None:
                     path=str(screenshots / name), full_page=True, animations="disabled"
                 )
 
-            open_page("/", "A/B Test Lab dashboard")
-            expect(page.get_by_text("Registry is empty", exact=False)).to_have_count(0)
-            capture("dashboard.png")
-            open_page("/new-analysis", "New analysis")
-            page.locator('input[type="file"]').set_input_files(CSV)
-            page.get_by_role("button", name="Save upload", exact=True).click()
-            expect(page.get_by_label("Experiment ID", exact=True)).to_be_visible()
-            page.get_by_label("Experiment ID", exact=True).fill("synthetic-demo")
-            page.get_by_label("Experiment name", exact=True).fill(
-                "Synthetic product experiment"
-            )
-            page.get_by_role("checkbox", name="Run prospective power for MDE").check()
-            capture("new-analysis.png")
-            for run_id, filename, decision in (
-                (ids[0], "conversion-result.png", "Decision: significant_positive"),
-                (ids[2], "continuous-result.png", None),
-            ):
-                open_page("/run-details", "Run details")
-                page.get_by_label("Run ID", exact=True).fill(run_id)
-                page.get_by_label("Run ID", exact=True).press("Enter")
-                expect(page.get_by_text("SRM passed", exact=False)).to_be_visible()
-                if decision:
-                    expect(page.get_by_text(decision, exact=True)).to_be_visible()
-                # Expand the scroll container; analytical values stay unchanged.
-                page.locator('[data-testid="stAppViewContainer"]').evaluate(
-                    "el => { el.style.height = 'auto'; el.style.overflow = 'visible'; }"
+            try:
+                open_page("/", "A/B Test Lab dashboard")
+                expect(page.get_by_text("Registry is empty", exact=False)).to_have_count(0)
+                capture("dashboard.png")
+                open_page("/new-analysis", "New analysis")
+                page.locator('input[type="file"]').set_input_files(CSV)
+                page.get_by_role("button", name="Save upload", exact=True).click()
+                expect(page.get_by_label("Experiment ID", exact=True)).to_be_visible()
+                page.get_by_label("Experiment ID", exact=True).fill("synthetic-demo")
+                page.get_by_label("Experiment name", exact=True).fill(
+                    "Synthetic product experiment"
                 )
-                page.locator('[data-testid="stMain"]').evaluate(
-                    "el => { el.style.height = 'auto'; el.style.overflow = 'visible'; }"
+                page.get_by_text("Run prospective power for MDE", exact=True).click()
+                capture("new-analysis.png")
+                for run_id, filename, decision in (
+                    (ids[0], "conversion-result.png", "Decision: significant_positive"),
+                    (ids[2], "continuous-result.png", None),
+                ):
+                    open_page("/run-details", "Run details")
+                    page.get_by_label("Run ID", exact=True).fill(run_id)
+                    page.get_by_label("Run ID", exact=True).press("Enter")
+                    expect(page.get_by_text("SRM passed", exact=False)).to_be_visible()
+                    if decision:
+                        expect(page.get_by_text(decision, exact=True)).to_be_visible()
+                    # Expand the scroll container; analytical values stay unchanged.
+                    page.locator('[data-testid="stAppViewContainer"]').evaluate(
+                        "el => { el.style.height = 'auto'; el.style.overflow = 'visible'; }"
+                    )
+                    page.locator('[data-testid="stMain"]').evaluate(
+                        "el => { el.style.height = 'auto'; el.style.overflow = 'visible'; }"
+                    )
+                    capture(filename)
+                open_page("/run-history", "Run history")
+                expect(page.get_by_label("Select run", exact=True)).to_be_visible()
+                capture("run-history.png")
+                open_page("/compare-runs", "Compare runs")
+                combo = page.get_by_role("combobox", name="Runs (2-5)")
+                for run_id in ids[:2]:
+                    combo.fill(run_id)
+                    page.get_by_role("option", name=run_id, exact=True).click()
+                page.get_by_role("button", name="Compare saved runs", exact=True).click()
+                expect(
+                    page.get_by_text("No new statistical comparison was performed.")
+                ).to_be_visible()
+                capture("compare-runs.png")
+                assert not errors, errors
+            except Exception:
+                page.screenshot(path=str(ROOT / "failure.png"), full_page=True)
+                (ROOT / "failure-dom.txt").write_text(
+                    page.locator("body").inner_text()
                 )
-                capture(filename)
-            open_page("/run-history", "Run history")
-            expect(page.get_by_label("Select run", exact=True)).to_be_visible()
-            capture("run-history.png")
-            open_page("/compare-runs", "Compare runs")
-            combo = page.get_by_role("combobox", name="Runs (2-5)")
-            for run_id in ids[:2]:
-                combo.fill(run_id)
-                page.get_by_role("option", name=run_id, exact=True).click()
-            page.get_by_role("button", name="Compare saved runs", exact=True).click()
-            expect(
-                page.get_by_text("No new statistical comparison was performed.")
-            ).to_be_visible()
-            capture("compare-runs.png")
-            assert not errors, errors
-            browser.close()
+                raise
+            finally:
+                browser.close()
+
         print(
             "SCREENSHOTS_PASS",
             json.dumps(sorted(p.name for p in screenshots.glob("*.png"))),
