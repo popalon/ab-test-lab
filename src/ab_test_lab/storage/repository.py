@@ -382,22 +382,31 @@ class DuckDBRepository:
             rows = connection.execute(query).fetchall()
         return {str(name): int(count) for name, count in rows}
 
+    def artifact_path_is_registered(self, path: Path) -> bool:
+        """Protect content-addressed provenance from later overwrites."""
+        with self._connection() as connection:
+            row = connection.execute(
+                "SELECT 1 FROM artifacts WHERE path=? LIMIT 1", [str(path.resolve())]
+            ).fetchone()
+        return row is not None
+
     def add_artifact(self, record: ArtifactRecord) -> ArtifactRecord:
-        if self.get_run(record.run_id) is None:
-            raise ValueError("run does not exist")
+        return self.add_artifacts([record])[0]
+
+    def add_artifacts(self, records: list[ArtifactRecord]) -> list[ArtifactRecord]:
+        """Register a complete export batch in one DuckDB transaction."""
         with self._transaction() as connection:
-            connection.execute(
-                "INSERT INTO artifacts VALUES (?, ?, ?, ?, ?, ?)",
-                [
-                    record.artifact_id,
-                    record.run_id,
-                    record.artifact_type.value,
-                    record.path,
-                    record.sha256,
-                    _db_datetime(record.created_at),
-                ],
-            )
-        return record
+            for record in records:
+                if connection.execute(
+                    "SELECT 1 FROM analysis_runs WHERE run_id=?", [record.run_id]
+                ).fetchone() is None:
+                    raise ValueError("run does not exist")
+                connection.execute(
+                    "INSERT INTO artifacts VALUES (?, ?, ?, ?, ?, ?)",
+                    [record.artifact_id, record.run_id, record.artifact_type.value,
+                     record.path, record.sha256, _db_datetime(record.created_at)],
+                )
+        return records
 
     def list_artifacts(self, run_id: str) -> list[ArtifactRecord]:
         with self._connection() as connection:

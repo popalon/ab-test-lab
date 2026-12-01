@@ -17,6 +17,7 @@ from ab_test_lab.analysis.reporting import _ensure_finite
 from ab_test_lab.registry import (
     SavedRunOutcome,
     execute_saved_analysis,
+    export_saved_artifacts,
     export_saved_report,
 )
 from ab_test_lab.storage.fingerprint import sha256_file
@@ -259,33 +260,12 @@ class UiService:
         )
         if outcome.run.result is None:
             return outcome
-        json_path = self.config.json_directory / f"{outcome.run.run_id}.json"
-        json_path.parent.mkdir(parents=True, exist_ok=True)
-        _ensure_finite(outcome.run.result)
-        json_path.write_text(
-            json.dumps(
-                outcome.run.result, ensure_ascii=False, indent=2, allow_nan=False
-            )
-            + "\n",
-            encoding="utf-8",
+        artifacts = export_saved_artifacts(
+            self.repository, outcome.run.run_id,
+            json_output=self.config.json_directory / f"{outcome.run.run_id}.json",
+            html_output=self.config.reports_directory / f"{outcome.run.run_id}.html",
         )
-        json_artifact = self.repository.add_artifact(
-            ArtifactRecord(
-                artifact_id=str(uuid4()),
-                run_id=outcome.run.run_id,
-                artifact_type=ArtifactType.JSON,
-                path=str(json_path.resolve()),
-                sha256=sha256_file(json_path),
-                created_at=datetime.now(UTC),
-            )
-        )
-        html_artifact = export_saved_report(
-            self.repository,
-            outcome.run.run_id,
-            self.config.reports_directory / f"{outcome.run.run_id}.html",
-            overwrite=False,
-        )
-        return outcome.model_copy(update={"artifacts": [json_artifact, html_artifact]})
+        return outcome.model_copy(update={"artifacts": artifacts})
 
     def json_download(self, run_id: str) -> bytes:
         run = self.load_run(run_id).run
