@@ -154,3 +154,23 @@ def test_failed_overwrite_restores_unregistered_file(
         )
     assert output.read_text() == "previous correct report"
     assert repository.list_artifacts(outcome.run.run_id) == []
+
+
+def test_missing_html_is_restored_with_current_registry_hash(
+    experiment_csv: Path, tmp_path: Path,
+) -> None:
+    from ab_test_lab.registry import export_saved_report
+
+    database = tmp_path / "registry.duckdb"
+    output = tmp_path / "report.html"
+    outcome = run_analysis(experiment_csv, database, html_output=output)
+    previous_id = outcome.artifacts[0].artifact_id
+    output.unlink()
+    repository = DuckDBRepository(database)
+    artifact = export_saved_report(
+        repository, outcome.run.run_id, output, overwrite=False, restore_missing=True
+    )
+    assert artifact.artifact_id == previous_id
+    assert hashlib.sha256(output.read_bytes()).hexdigest() == artifact.sha256
+    assert len(repository.list_artifacts(outcome.run.run_id)) == 1
+    assert repository.get_run(outcome.run.run_id).result == outcome.run.result

@@ -43,8 +43,10 @@ def build_conversion_rates_figure(result: Mapping[str, object]) -> go.Figure:
             ],
             y=rates,
             error_y={
-                "type": "data", "array": errors,
-                "arrayminus": lower_errors, "symmetric": False,
+                "type": "data",
+                "array": errors,
+                "arrayminus": lower_errors,
+                "symmetric": False,
             },
         )
     figure.update_layout(

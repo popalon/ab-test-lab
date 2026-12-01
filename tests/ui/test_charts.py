@@ -68,7 +68,8 @@ def test_analysis_charts_have_labels_zero_lines_and_finite_json() -> None:
 
 def test_wilson_chart_preserves_asymmetric_lower_bound() -> None:
     group = {
-        "conversion_rate": 0.1, "confidence_interval_low": 0.03,
+        "conversion_rate": 0.1,
+        "confidence_interval_low": 0.03,
         "confidence_interval_high": 0.21,
     }
     figure = build_conversion_rates_figure({"control": group, "treatment": group})

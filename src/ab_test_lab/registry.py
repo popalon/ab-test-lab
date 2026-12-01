@@ -152,6 +152,7 @@ def _save_artifacts(
     json_output: Path | None,
     html_output: Path | None,
     overwrite: bool = False,
+    restore_missing: bool = False,
 ) -> list[ArtifactRecord]:
     """Stage exports, publish files, then register the complete batch.
 
@@ -168,11 +169,16 @@ def _save_artifacts(
     ]
     if len({output for _, output in targets}) != len(targets):
         raise ValueError("artifact outputs must be distinct")
-    for _, output in targets:
+    restoring: dict[Path, ArtifactRecord] = {}
+    for kind, output in targets:
         if output in {database.resolve(), Path(dataset.source_path).resolve()}:
             raise ValueError("artifact cannot overwrite the registry or input CSV")
         if repository.artifact_path_is_registered(output):
-            raise FileExistsError("registered artifact paths are immutable")
+            own = [a for a in repository.list_artifacts(run.run_id)
+                   if Path(a.path) == output and a.artifact_type == kind]
+            if not restore_missing or output.exists() or len(own) != 1:
+                raise FileExistsError("registered artifact paths are immutable")
+            restoring[output] = own[0]
         if output.exists() and not overwrite:
             raise FileExistsError(f"artifact already exists: {output}")
     staged: list[tuple[Path, Path]] = []
@@ -206,7 +212,8 @@ def _save_artifacts(
                 write_html_report(context, temporary, overwrite=True)
             records.append(
                 ArtifactRecord(
-                    artifact_id=str(uuid4()),
+                    artifact_id=(restoring[output].artifact_id
+                                 if output in restoring else str(uuid4())),
                     run_id=run.run_id,
                     artifact_type=kind,
                     path=str(output),
@@ -224,7 +231,7 @@ def _save_artifacts(
                 # Atomic no-clobber publication; concurrent existing files survive.
                 os.link(temporary, output)
             published.append(output)
-        saved = repository.add_artifacts(records)
+        saved = repository.add_artifacts(records, restore_missing=bool(restoring))
         registered = True
         return saved
     except Exception:
@@ -377,6 +384,7 @@ def export_saved_artifacts(
     json_output: Path | None,
     html_output: Path | None,
     overwrite: bool = False,
+    restore_missing: bool = False,
 ) -> list[ArtifactRecord]:
     """Export a complete batch solely from the already persisted result."""
     run = repository.get_run(run_id)
@@ -395,11 +403,13 @@ def export_saved_artifacts(
         json_output=json_output,
         html_output=html_output,
         overwrite=overwrite,
+        restore_missing=restore_missing,
     )
 
 
 def export_saved_report(
-    repository: DuckDBRepository, run_id: str, output: Path, *, overwrite: bool
+    repository: DuckDBRepository, run_id: str, output: Path, *, overwrite: bool,
+    restore_missing: bool = False
 ) -> ArtifactRecord:
     """Export HTML solely from persisted registry records."""
     return export_saved_artifacts(
@@ -408,6 +418,7 @@ def export_saved_report(
         json_output=None,
         html_output=output,
         overwrite=overwrite,
+        restore_missing=restore_missing,
     )[0]
 
 

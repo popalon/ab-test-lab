@@ -292,6 +292,7 @@ class UiService:
                 run_id,
                 self.config.reports_directory / f"{run_id}.html",
                 overwrite=False,
+                restore_missing=html is not None,
             )
         return Path(html.path).read_bytes()
 

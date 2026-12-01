@@ -393,7 +393,9 @@ class DuckDBRepository:
     def add_artifact(self, record: ArtifactRecord) -> ArtifactRecord:
         return self.add_artifacts([record])[0]
 
-    def add_artifacts(self, records: list[ArtifactRecord]) -> list[ArtifactRecord]:
+    def add_artifacts(
+        self, records: list[ArtifactRecord], *, restore_missing: bool = False
+    ) -> list[ArtifactRecord]:
         """Register a complete export batch in one DuckDB transaction."""
         with self._transaction() as connection:
             for record in records:
@@ -404,6 +406,20 @@ class DuckDBRepository:
                     is None
                 ):
                     raise ValueError("run does not exist")
+                if restore_missing:
+                    old = connection.execute(
+                        "SELECT run_id, path, artifact_type FROM artifacts "
+                        "WHERE artifact_id=?", [record.artifact_id]
+                    ).fetchone()
+                    if old is not None:
+                        if old != (record.run_id, record.path, record.artifact_type.value):
+                            raise ValueError("artifact identity mismatch")
+                        connection.execute(
+                            "UPDATE artifacts SET sha256=?, created_at=? "
+                            "WHERE artifact_id=?", [record.sha256,
+                            _db_datetime(record.created_at), record.artifact_id]
+                        )
+                        continue
                 connection.execute(
                     "INSERT INTO artifacts VALUES (?, ?, ?, ?, ?, ?)",
                     [
