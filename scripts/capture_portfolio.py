@@ -132,22 +132,23 @@ def main() -> None:
 
             def capture(name: str) -> None:
                 expect(page.locator('[data-testid="stException"]')).to_have_count(0)
-                for selector in (
-                    '[data-testid="stAppViewContainer"]',
-                    '[data-testid="stMain"]',
-                ):
-                    page.locator(selector).evaluate(
-                        "el=>{el.style.height='auto';el.style.overflow='visible'; "
-                        "el.style.minHeight = el.scrollHeight + 'px'; }"
-                    )
-                # Streamlit scrolls its app container rather than the HTML body.
+                page.set_viewport_size({"width": 1600, "height": 5000})
+                height = page.locator(
+                    '[data-testid="stMainBlockContainer"]'
+                ).evaluate("el => Math.ceil(el.getBoundingClientRect().height)")
+                page.set_viewport_size({
+                    "width": 1600, "height": max(1100, min(height + 180, 7000))
+                })
                 page.screenshot(
-                    path=str(screenshots / name), full_page=True, animations="disabled"
+                    path=str(screenshots / name), full_page=True,
+                    animations="disabled",
                 )
-
+                page.set_viewport_size({"width": 1600, "height": 1100})
             try:
                 open_page("/", "A/B Test Lab dashboard")
-                expect(page.get_by_text("Registry is empty", exact=False)).to_have_count(0)
+                expect(
+                    page.get_by_text("Registry is empty", exact=False)
+                ).to_have_count(0)
                 capture("dashboard.png")
                 open_page("/new-analysis", "New analysis")
                 page.locator('input[type="file"]').set_input_files(CSV)
@@ -169,13 +170,6 @@ def main() -> None:
                     expect(page.get_by_text("SRM passed", exact=False)).to_be_visible()
                     if decision:
                         expect(page.get_by_text(decision, exact=True)).to_be_visible()
-                    # Expand the scroll container; analytical values stay unchanged.
-                    page.locator('[data-testid="stAppViewContainer"]').evaluate(
-                        "el => { el.style.height = 'auto'; el.style.overflow = 'visible'; }"
-                    )
-                    page.locator('[data-testid="stMain"]').evaluate(
-                        "el => { el.style.height = 'auto'; el.style.overflow = 'visible'; }"
-                    )
                     capture(filename)
                 open_page("/run-history", "Run history")
                 expect(page.get_by_label("Select run", exact=True)).to_be_visible()
@@ -185,7 +179,10 @@ def main() -> None:
                 for run_id in ids[:2]:
                     combo.fill(run_id)
                     page.get_by_role("option", name=run_id, exact=True).click()
-                page.get_by_role("button", name="Compare saved runs", exact=True).click()
+                combo.press("Escape")
+                page.get_by_role(
+                    "button", name="Compare saved runs", exact=True
+                ).click()
                 expect(
                     page.get_by_text("No new statistical comparison was performed.")
                 ).to_be_visible()
