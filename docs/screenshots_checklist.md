@@ -22,10 +22,10 @@
 
 ## Required pages and filenames
 
-- [x] `dashboard.png` — populated KPIs, charts, and recent runs.
-- [x] `new-analysis.png` — uploaded demo preview and configuration controls.
-- [x] `conversion-result.png` — conversion KPIs, interval, SRM, and decision.
-- [x] `continuous-result.png` — revenue-per-user result and bootstrap shares.
+- [x] `dashboard.png` — populated KPIs and charts; recent runs are outside this crop.
+- [x] `new-analysis.png` — uploaded CSV and configuration controls; the data preview is outside this crop.
+- [x] `conversion-result.png` — conversion KPIs, intervals, and decision; the SRM panel is outside this crop.
+- [x] `continuous-result.png` — revenue-per-user statistics, intervals, and decision; bootstrap shares are outside this crop.
 - [x] `run-history.png` — saved completed runs and filters.
 - [x] `compare-runs.png` — two compatible runs, table, and effect chart.
 

@@ -23,7 +23,7 @@
    [conversion-result reference](assets/conversion-result.png).
 9. **Confidence interval and p-value (20 seconds).** Separate the range of
    plausible differences from null compatibility; avoid causal overclaiming.
-10. **SRM (15 seconds).** Show passed SRM with p=1.0000 and explain that SRM
+10. **SRM (15 seconds).** Show passed SRM with p=0.7642 and explain that SRM
     failure would invalidate interpretation.
 11. **Revenue-per-user analysis (30 seconds).** Select revenue, revenue-per-user,
     fixed bootstrap seed, and run.

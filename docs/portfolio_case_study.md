@@ -159,7 +159,7 @@ performing a new statistical test between runs.
 The deterministic synthetic dataset produces:
 
 - Conversion: 11.59% control versus 13.06% treatment; +1.47 percentage points,
-  +12.72% relative, p=0.0249, SRM p=1.0000, `significant_positive`.
+  +12.72% relative, p=0.0249, SRM p=0.7642, `significant_positive`.
 - Revenue per user: 5.2331 control versus 5.3924 treatment; +0.1594, +3.05%
   relative, p=0.6607, 8,768 internal zero fills, 0 exclusions,
   `no_significant_difference`.
