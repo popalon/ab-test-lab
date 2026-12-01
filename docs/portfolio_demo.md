@@ -28,3 +28,6 @@ Revenue per user: difference 0.1594, Welch CI [-0.5524, 0.8711], p=0.6607, no_si
 Compare displays saved estimates without a new statistical test. Long metadata columns use horizontal scrolling; decision/effect/p/CI are shown first.
 [Statistical limits](statistical_limits.md) and [artifact consistency contract](artifact_consistency.md) are part of the interpretation.
 Reproduce with portfolio-demo.yml and scripts/capture_portfolio.py; the capture manifest separates analysis and presentation commits.
+
+
+Iteration 1.3: run portfolio-demo.yml manually with workflow_dispatch after the workflow is available on the default branch. The demo recalculates from source and does not download prior artifacts. Temporary export/format workflows and marker JSON files have been removed; historical evidence is retained in the local portfolio workspace.

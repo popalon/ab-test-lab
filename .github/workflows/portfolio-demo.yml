@@ -1,8 +1,5 @@
 name: Reproducible UI demonstration
 on:
-  push:
-    branches: [portfolio/iteration-1-2-hardening]
-    paths: [scripts/demo-ready.json]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,24 +17,14 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - run: python -m pip install -e '.[dev,ui]' playwright matplotlib ruff
+      - run: python -m pip install -e '.[dev,ui]' playwright matplotlib
       - run: python -m playwright install --with-deps chromium
       - run: mkdir -p "$PORTFOLIO_OUTPUT"
       - run: python -m pip freeze > "$PORTFOLIO_OUTPUT/environment.txt"
-      - name: Format reviewed capture and readability changes
-        run: |
-          python -m ruff check --select I,F401 --fix scripts/capture_portfolio.py scripts/emit_evidence.py src/ab_test_lab/ui/pages/compare_runs.py src/ab_test_lab/ui/pages/history.py src/ab_test_lab/ui/components.py
-          python -m ruff format scripts/capture_portfolio.py scripts/emit_evidence.py src/ab_test_lab/ui/pages/compare_runs.py src/ab_test_lab/ui/pages/history.py src/ab_test_lab/ui/components.py
       - run: python scripts/capture_portfolio.py
       - name: Export data-backed HH graphics independently of browser capture
         if: always()
         run: python scripts/portfolio_graphics.py
-      - name: Save formatted sources and expose synthetic review evidence
-        if: always()
-        run: |
-          mkdir -p "$PORTFOLIO_OUTPUT/_source"
-          cp --parents scripts/capture_portfolio.py scripts/emit_evidence.py src/ab_test_lab/ui/pages/compare_runs.py src/ab_test_lab/ui/pages/history.py src/ab_test_lab/ui/components.py "$PORTFOLIO_OUTPUT/_source"
-          python scripts/emit_evidence.py "$PORTFOLIO_OUTPUT"
       - name: Save actual browser captures, results and environment
         if: always()
         uses: actions/upload-artifact@v4
