@@ -5,7 +5,7 @@ services:
       dockerfile: Dockerfile
     image: ab-test-lab:1.0.0
     ports:
-      - "8501:8501"
+      - "127.0.0.1:8501:8501"
     environment:
       AB_TEST_LAB_DATABASE: /app/data/ab_test_lab.duckdb
     volumes:

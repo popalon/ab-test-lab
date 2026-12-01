@@ -75,13 +75,25 @@ Core CLI examples:
 
 Use `.venv/bin/python -m ab_test_lab --help` for the complete command list.
 
+### Windows PowerShell
+
+Use Python 3.12 or newer. These commands call the virtual environment directly
+and do not require changing PowerShell execution policy.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev,ui]"
+.\.venv\Scripts\python.exe -m streamlit run src/ab_test_lab/ui/app.py --server.address 127.0.0.1
+```
+
 ## Docker quick start
 
 ```bash
 docker compose up --build
 ```
 
-Open `http://localhost:8501`; stop with `docker compose down`. Data and reports
+Open `http://localhost:8501`; stop with `docker compose down`.
+Compose publishes the demo on `127.0.0.1` only. Data and reports
 are bind-mounted from `./data` and `./reports`. The image runs as UID 1000 and
 exposes `/_stcore/health`.
 
@@ -110,7 +122,7 @@ effect.
 | Absolute uplift | +1.47 percentage points |
 | Relative uplift | +12.72% |
 | p-value | 0.0249 |
-| SRM | passed, p-value 1.0000 |
+| SRM | passed, p-value 0.7642 |
 | Decision | `significant_positive` |
 
 This synthetic significant result is not a rollout recommendation and does not
@@ -235,9 +247,8 @@ scripts/            wheel, Docker, and release checks
 
 ## Tests and quality
 
-The v1.0.0 release candidate has 165 automated tests covering statistical edge
-cases, validation, persistence, provenance, reporting, UI interactions,
-packaging, and release policy.
+The automated test suite covers statistical edge cases, validation, persistence,
+provenance, reporting, UI interactions, packaging, and release policy.
 
 ```bash
 make quality

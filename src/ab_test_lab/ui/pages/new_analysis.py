@@ -71,6 +71,10 @@ def page() -> None:
     if len(preview.variants) < 2:
         st.error("At least two variants are required.")
         return
+    st.subheader("Experiment metadata")
+    experiment_id = st.text_input("Experiment ID", key="analysis_experiment_id")
+    experiment_name = st.text_input("Experiment name", key="analysis_experiment_name")
+    description = st.text_area("Description", key="analysis_description")
     kind_label = st.radio(
         "Analysis type",
         ["Conversion", "Continuous"],
@@ -78,12 +82,6 @@ def page() -> None:
         key="analysis_type",
     )
     with st.form("analysis_form"):
-        st.subheader("Experiment metadata")
-        experiment_id = st.text_input("Experiment ID", key="analysis_experiment_id")
-        experiment_name = st.text_input(
-            "Experiment name", key="analysis_experiment_name"
-        )
-        description = st.text_area("Description", key="analysis_description")
         control = st.selectbox("Control", preview.variants, key="analysis_control")
         treatment_options = [item for item in preview.variants if item != control]
         treatment = st.selectbox(

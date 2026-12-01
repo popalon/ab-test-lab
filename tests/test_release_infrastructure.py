@@ -22,9 +22,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_release_version_and_packaged_template() -> None:
+    from ab_test_lab import __version__
+
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     assert project["project"]["version"] == "1.0.0"
     assert version("ab-test-lab") == "1.0.0"
+    assert __version__ == version("ab-test-lab")
     template = resources.files("ab_test_lab.reports").joinpath(
         "templates/analysis_report.html.j2"
     )
