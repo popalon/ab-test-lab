@@ -1,5 +1,11 @@
 # A/B Test Lab
 
+![Real Streamlit dashboard, synthetic data](docs/assets/dashboard.png)
+
+![Conversion analysis from a saved synthetic run](docs/assets/conversion-result.png)
+
+**Verified demonstration:** 10,000 synthetic observations, SRM, effect sizes and confidence intervals, saved results and real Streamlit screenshots. [Gallery and provenance](docs/portfolio_demo.md).
+
 A local, reproducible workspace for validating, analyzing, interpreting, and
 archiving two-group A/B experiments.
 

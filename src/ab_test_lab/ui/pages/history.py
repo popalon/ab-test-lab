@@ -60,8 +60,15 @@ def page() -> None:
         hide_index=True,
         width="stretch",
         column_order=(
-            "started_at", "analysis_type", "metric", "status", "decision",
-            "run_id", "experiment_id", "dataset_id", "metric_mode",
+            "started_at",
+            "analysis_type",
+            "metric",
+            "status",
+            "decision",
+            "run_id",
+            "experiment_id",
+            "dataset_id",
+            "metric_mode",
         ),
         column_config={
             "run_id": st.column_config.TextColumn("run_id", width="large"),

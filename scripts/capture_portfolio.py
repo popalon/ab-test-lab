@@ -136,41 +136,43 @@ def main() -> None:
 
             def settled() -> None:
                 expect(page.locator('[data-stale="true"]')).to_have_count(0)
-                expect(page.locator(
-                    '[data-testid="stStatusWidget"]'
-                )).not_to_be_visible()
+                expect(
+                    page.locator('[data-testid="stStatusWidget"]')
+                ).not_to_be_visible()
                 page.wait_for_timeout(600)
                 expect(page.locator('[data-stale="true"]')).to_have_count(0)
 
             def capture(name: str, expected_plots: int = 0) -> None:
                 settled()
-                expect(page.locator('.js-plotly-plot')).to_have_count(expected_plots)
+                expect(page.locator(".js-plotly-plot")).to_have_count(expected_plots)
                 if expected_plots:
                     page.wait_for_function("""() => Array.from(
                         document.querySelectorAll('.js-plotly-plot')
                     ).every(el => el.querySelector('.main-svg') && el._fullLayout)
                     """)
                 expect(page.locator('[data-testid="stException"]')).to_have_count(0)
-                page.set_viewport_size({"width":1600,"height":5000})
+                page.set_viewport_size({"width": 1600, "height": 5000})
                 settled()
-                height = page.locator(
-                    '[data-testid="stMainBlockContainer"]'
-                ).evaluate("el => Math.ceil(el.getBoundingClientRect().height)")
-                page.set_viewport_size({
-                    "width":1600,"height":max(1100,min(height+180,7000))
-                })
+                height = page.locator('[data-testid="stMainBlockContainer"]').evaluate(
+                    "el => Math.ceil(el.getBoundingClientRect().height)"
+                )
+                page.set_viewport_size(
+                    {"width": 1600, "height": max(1100, min(height + 180, 7000))}
+                )
                 settled()
-                page.screenshot(path=str(screenshots / name),full_page=True,
-                    animations="disabled")
-                page.set_viewport_size({"width":1600,"height":1100})
+                page.screenshot(
+                    path=str(screenshots / name), full_page=True, animations="disabled"
+                )
+                page.set_viewport_size({"width": 1600, "height": 1100})
+
             try:
                 open_page("/", "A/B Test Lab dashboard")
                 expect(
                     page.get_by_text("Registry is empty", exact=False)
                 ).to_have_count(0)
-                expect(page.get_by_role(
-                    "heading", name="Recent runs", exact=True
-                )).to_be_visible()
+                expect(
+                    page.get_by_role("heading", name="Recent runs", exact=True)
+                ).to_be_visible()
                 capture("dashboard.png", 4)
                 open_page("/new-analysis", "New analysis")
                 page.locator('input[type="file"]').set_input_files(CSV)
@@ -181,9 +183,9 @@ def main() -> None:
                     "Synthetic product experiment"
                 )
                 page.get_by_text("Run prospective power for MDE", exact=True).click()
-                expect(page.get_by_role(
-                    "button", name="Run and save analysis", exact=True
-                )).to_be_enabled()
+                expect(
+                    page.get_by_role("button", name="Run and save analysis", exact=True)
+                ).to_be_enabled()
                 capture("new-analysis.png")
                 for run_id, filename, decision in (
                     (ids[0], "conversion-result.png", "Decision: significant_positive"),
@@ -195,9 +197,11 @@ def main() -> None:
                     expect(page.get_by_text("SRM passed", exact=False)).to_be_visible()
                     if decision:
                         expect(page.get_by_text(decision, exact=True)).to_be_visible()
-                    expect(page.get_by_role(
-                        "button", name="Download HTML report", exact=True
-                    )).to_be_visible()
+                    expect(
+                        page.get_by_role(
+                            "button", name="Download HTML report", exact=True
+                        )
+                    ).to_be_visible()
                     capture(filename, 3)
                 open_page("/run-history", "Run history")
                 expect(page.get_by_label("Select run", exact=True)).to_be_visible()
@@ -218,21 +222,25 @@ def main() -> None:
                 assert not errors, errors
             except Exception:
                 page.screenshot(path=str(ROOT / "failure.png"), full_page=True)
-                (ROOT / "failure-dom.txt").write_text(
-                    page.locator("body").inner_text()
-                )
+                (ROOT / "failure-dom.txt").write_text(page.locator("body").inner_text())
                 raise
             finally:
                 browser.close()
 
         saved = json.loads((ROOT / "results.json").read_text())
-        (ROOT / "capture-manifest.json").write_text(json.dumps({
-            "capture_commit":os.environ.get("GITHUB_SHA"),
-            "analysis_commit":saved.get("commit"),
-            "reused_results":"--reuse-saved-results" in sys.argv,
-            "screenshots":sorted(p.name for p in screenshots.glob("*.png")),
-            "readiness":"page sentinels, Plotly SVG, no stale state, bounded settle",
-        },indent=2) + "\n")
+        (ROOT / "capture-manifest.json").write_text(
+            json.dumps(
+                {
+                    "capture_commit": os.environ.get("GITHUB_SHA"),
+                    "analysis_commit": saved.get("commit"),
+                    "reused_results": "--reuse-saved-results" in sys.argv,
+                    "screenshots": sorted(p.name for p in screenshots.glob("*.png")),
+                    "readiness": "page sentinels, Plotly SVG, no stale state, bounded settle",
+                },
+                indent=2,
+            )
+            + "\n"
+        )
         print(
             "SCREENSHOTS_PASS",
             json.dumps(sorted(p.name for p in screenshots.glob("*.png"))),
