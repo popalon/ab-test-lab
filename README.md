@@ -1,5 +1,9 @@
 # A/B Test Lab
 
+![Real Streamlit dashboard, synthetic data](docs/assets/dashboard.png)
+
+**Verified demonstration:** 10,000 synthetic observations, SRM, effect sizes and confidence intervals, saved results and real Streamlit screenshots. [Gallery and provenance](docs/portfolio_demo.md).
+
 A local, reproducible workspace for validating, analyzing, interpreting, and
 archiving two-group A/B experiments.
 
@@ -279,8 +283,6 @@ reverse proxy, and an appropriate security layer.
 
 The following screens were captured from the synthetic demo workflow.
 
-![A/B Test Lab dashboard](docs/assets/dashboard.png)
-
 ![Conversion analysis configuration](docs/assets/new-analysis.png)
 
 ![Conversion analysis result](docs/assets/conversion-result.png)
@@ -333,3 +335,7 @@ See the [screenshot checklist](docs/screenshots_checklist.md).
 ## License
 
 Released under the [MIT License](LICENSE).
+
+## Interpretation and reliable exports
+
+Read [statistical limits](docs/statistical_limits.md) before interpreting sparse data, repeated observations or power. [Artifact consistency](docs/artifact_consistency.md) explains how saved results survive export failures and the limits of filesystem/database atomicity.

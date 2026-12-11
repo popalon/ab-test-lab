@@ -31,13 +31,23 @@ def build_conversion_rates_figure(result: Mapping[str, object]) -> go.Figure:
             (high - rate) if high is not None and rate is not None else 0
             for high, rate in zip(highs, rates, strict=True)
         ]
+        lows = [_number(group.get("confidence_interval_low")) for group in groups]
+        lower_errors = [
+            (rate - low) if low is not None and rate is not None else 0
+            for low, rate in zip(lows, rates, strict=True)
+        ]
         figure.add_bar(
             x=[
                 str(group.get("variant", name))
                 for group, name in zip(groups, ("control", "treatment"), strict=True)
             ],
             y=rates,
-            error_y={"type": "data", "array": errors},
+            error_y={
+                "type": "data",
+                "array": errors,
+                "arrayminus": lower_errors,
+                "symmetric": False,
+            },
         )
     figure.update_layout(
         title="Conversion rates with Wilson intervals",

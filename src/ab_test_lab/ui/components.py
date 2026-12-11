@@ -53,6 +53,8 @@ def render_validation_summary(report: Mapping[str, object]) -> None:
     columns[2].metric("Errors", str(report.get("errors_count", "—")))
     columns[3].metric("Warnings", str(report.get("warnings_count", "—")))
 
+    st.caption("Validation status: " + str(report.get("status", "not available")))
+
 
 def render_validation_issues(report: Mapping[str, object]) -> None:
     issues = report.get("issues")
@@ -154,6 +156,10 @@ def render_conversion_result(result: Mapping[str, object]) -> None:
     )
     if result.get("power") is not None:
         st.plotly_chart(build_power_figure(result), width="stretch")
+        st.caption(
+            "Power uses the observed control baseline; "
+            "retrospective use is sensitivity, not proof of adequate design."
+        )
     render_srm_result(result.get("srm"))
 
 

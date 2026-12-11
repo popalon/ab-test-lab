@@ -1,5 +1,9 @@
 """Application services for persisted analysis runs and report export."""
 
+import json
+import os
+import tempfile
+from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
 from time import perf_counter
@@ -147,40 +151,109 @@ def _save_artifacts(
     *,
     json_output: Path | None,
     html_output: Path | None,
+    overwrite: bool = False,
+    restore_missing: bool = False,
 ) -> list[ArtifactRecord]:
-    artifacts: list[ArtifactRecord] = []
-    for artifact_type, output in (
-        (ArtifactType.JSON, json_output),
-        (ArtifactType.HTML, html_output),
-    ):
-        if output is None:
-            continue
-        if artifact_type == ArtifactType.JSON:
-            if run.result is None:
-                raise ValueError("completed run has no result")
-            output.parent.mkdir(parents=True, exist_ok=True)
-            import json
+    """Stage exports, publish files, then register the complete batch.
 
-            output.write_text(
-                json.dumps(run.result, ensure_ascii=False, indent=2, allow_nan=False)
-                + "\n",
-                encoding="utf-8",
-            )
-        else:
-            context = build_report_context(
-                experiment, dataset, run, database_path=database
-            )
-            write_html_report(context, output, overwrite=True)
-        record = ArtifactRecord(
-            artifact_id=str(uuid4()),
-            run_id=run.run_id,
-            artifact_type=artifact_type,
-            path=str(output.resolve()),
-            sha256=sha256_file(output),
-            created_at=datetime.now(UTC),
+    Handled failures roll back files; a process crash can leave unregistered
+    files. This is not a distributed transaction between DuckDB and the OS.
+    """
+    targets = [
+        (kind, output.resolve())
+        for kind, output in (
+            (ArtifactType.JSON, json_output),
+            (ArtifactType.HTML, html_output),
         )
-        artifacts.append(repository.add_artifact(record))
-    return artifacts
+        if output is not None
+    ]
+    if len({output for _, output in targets}) != len(targets):
+        raise ValueError("artifact outputs must be distinct")
+    restoring: dict[Path, ArtifactRecord] = {}
+    for kind, output in targets:
+        if output in {database.resolve(), Path(dataset.source_path).resolve()}:
+            raise ValueError("artifact cannot overwrite the registry or input CSV")
+        if repository.artifact_path_is_registered(output):
+            own = [
+                a
+                for a in repository.list_artifacts(run.run_id)
+                if Path(a.path) == output and a.artifact_type == kind
+            ]
+            if not restore_missing or output.exists() or len(own) != 1:
+                raise FileExistsError("registered artifact paths are immutable")
+            restoring[output] = own[0]
+        if output.exists() and not overwrite:
+            raise FileExistsError(f"artifact already exists: {output}")
+    staged: list[tuple[Path, Path]] = []
+    published: list[Path] = []
+    backups: list[tuple[Path, Path]] = []
+    records: list[ArtifactRecord] = []
+    registered = False
+    try:
+        for kind, output in targets:
+            output.parent.mkdir(parents=True, exist_ok=True)
+            descriptor, name = tempfile.mkstemp(
+                prefix=".ab-test-lab-", suffix=output.suffix, dir=output.parent
+            )
+            os.close(descriptor)
+            temporary = Path(name)
+            staged.append((output, temporary))
+            if kind == ArtifactType.JSON:
+                if run.result is None:
+                    raise ValueError("completed run has no result")
+                temporary.write_text(
+                    json.dumps(
+                        run.result, ensure_ascii=False, indent=2, allow_nan=False
+                    )
+                    + "\n",
+                    encoding="utf-8",
+                )
+            else:
+                context = build_report_context(
+                    experiment, dataset, run, database_path=database
+                )
+                write_html_report(context, temporary, overwrite=True)
+            records.append(
+                ArtifactRecord(
+                    artifact_id=(
+                        restoring[output].artifact_id
+                        if output in restoring
+                        else str(uuid4())
+                    ),
+                    run_id=run.run_id,
+                    artifact_type=kind,
+                    path=str(output),
+                    sha256=sha256_file(temporary),
+                    created_at=datetime.now(UTC),
+                )
+            )
+        for output, temporary in staged:
+            if overwrite and output.exists():
+                backup = output.with_name(f".ab-test-lab-{uuid4().hex}.backup")
+                os.replace(output, backup)
+                backups.append((output, backup))
+                os.replace(temporary, output)
+            else:
+                # Atomic no-clobber publication; concurrent existing files survive.
+                os.link(temporary, output)
+            published.append(output)
+        saved = repository.add_artifacts(records, restore_missing=bool(restoring))
+        registered = True
+        return saved
+    except Exception:
+        for output in reversed(published):
+            output.unlink(missing_ok=True)
+        for output, backup in reversed(backups):
+            os.replace(backup, output)
+        raise
+    finally:
+        for _, temporary in staged:
+            with suppress(FileNotFoundError):
+                temporary.unlink()
+        if registered:
+            for _, backup in backups:
+                with suppress(FileNotFoundError):
+                    backup.unlink()
 
 
 def execute_saved_analysis(
@@ -285,16 +358,6 @@ def execute_saved_analysis(
             completed_at=datetime.now(UTC),
             duration_ms=int((perf_counter() - started) * 1000),
         )
-        artifacts = _save_artifacts(
-            repository,
-            experiment,
-            dataset,
-            run,
-            database,
-            json_output=json_output,
-            html_output=html_output,
-        )
-        return SavedRunOutcome(run=run, dataset=dataset, artifacts=artifacts)
     except Exception as error:
         repository.complete_run(
             running.run_id,
@@ -308,11 +371,28 @@ def execute_saved_analysis(
         )
         raise
 
+    artifacts = _save_artifacts(
+        repository,
+        experiment,
+        dataset,
+        run,
+        database,
+        json_output=json_output,
+        html_output=html_output,
+    )
+    return SavedRunOutcome(run=run, dataset=dataset, artifacts=artifacts)
 
-def export_saved_report(
-    repository: DuckDBRepository, run_id: str, output: Path, *, overwrite: bool
-) -> ArtifactRecord:
-    """Export HTML solely from persisted registry records."""
+
+def export_saved_artifacts(
+    repository: DuckDBRepository,
+    run_id: str,
+    *,
+    json_output: Path | None,
+    html_output: Path | None,
+    overwrite: bool = False,
+    restore_missing: bool = False,
+) -> list[ArtifactRecord]:
+    """Export a complete batch solely from the already persisted result."""
     run = repository.get_run(run_id)
     if run is None:
         raise ValueError("run not found")
@@ -320,20 +400,36 @@ def export_saved_report(
     dataset = repository.get_dataset(run.dataset_id)
     if experiment is None or dataset is None:
         raise ValueError("run references missing registry records")
-    context = build_report_context(
-        experiment, dataset, run, database_path=repository.path
+    return _save_artifacts(
+        repository,
+        experiment,
+        dataset,
+        run,
+        repository.path,
+        json_output=json_output,
+        html_output=html_output,
+        overwrite=overwrite,
+        restore_missing=restore_missing,
     )
-    write_html_report(context, output, overwrite=overwrite)
-    return repository.add_artifact(
-        ArtifactRecord(
-            artifact_id=str(uuid4()),
-            run_id=run_id,
-            artifact_type=ArtifactType.HTML,
-            path=str(output.resolve()),
-            sha256=sha256_file(output),
-            created_at=datetime.now(UTC),
-        )
-    )
+
+
+def export_saved_report(
+    repository: DuckDBRepository,
+    run_id: str,
+    output: Path,
+    *,
+    overwrite: bool,
+    restore_missing: bool = False,
+) -> ArtifactRecord:
+    """Export HTML solely from persisted registry records."""
+    return export_saved_artifacts(
+        repository,
+        run_id,
+        json_output=None,
+        html_output=output,
+        overwrite=overwrite,
+        restore_missing=restore_missing,
+    )[0]
 
 
 def _optional_float(value: object) -> float | None:
