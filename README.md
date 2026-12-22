@@ -1,58 +1,53 @@
 # A/B Test Lab
 
-![Real Streamlit dashboard, synthetic data](docs/assets/dashboard.png)
+**Русский** · [English](README.en.md)
 
-**Verified demonstration:** 10,000 synthetic observations, SRM, effect sizes and confidence intervals, saved results and real Streamlit screenshots. [Gallery and provenance](docs/portfolio_demo.md).
+![Дашборд Streamlit на синтетических данных](docs/assets/dashboard.png)
 
-A local, reproducible workspace for validating, analyzing, interpreting, and
-archiving two-group A/B experiments.
+**Проверенная демонстрация** охватывает 10 000 синтетических наблюдений, SRM, размеры эффектов и доверительные интервалы. Результаты сохранены, экраны сняты в работающем Streamlit. [Галерея и происхождение результатов](docs/portfolio_demo.md).
+
+Локальный инструмент для проверки, анализа и архивирования A/B-экспериментов с двумя группами. Сохранённые настройки и результаты помогают воспроизвести анализ и проверить интерпретацию.
 
 ![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB)
 ![Version 1.0.0](https://img.shields.io/badge/version-1.0.0-2F855A)
 ![MIT License](https://img.shields.io/badge/license-MIT-blue)
 
-## Problem the project solves
+## Задача
 
-An experiment needs more than a statistical formula. Analysts must detect bad
-data, verify allocation, document assumptions, retain configuration, and make a
-result reviewable later. A/B Test Lab joins those steps in one local workflow
-while keeping statistical logic independent from CLI and UI presentation.
+До расчёта эффекта аналитик проверяет качество данных и распределение участников по группам. Для последующего разбора нужны допущения, настройки и результаты. A/B Test Lab объединяет эти этапы в одном процессе. CLI и интерфейс используют общее статистическое ядро.
 
-It does not claim causal certainty from a p-value. It provides diagnostics and
-structured estimates under explicit assumptions for informed review.
+Оценки и диагностика зависят от явно заданных предпосылок. Одного p-value недостаточно для причинного вывода.
 
-## Target users
+## Для кого
 
-- Product and data analysts reviewing two-variant experiments.
-- Engineers who need reproducible, typed analysis APIs and artifacts.
-- Interviewers evaluating statistical reasoning and software architecture.
-- Learners exploring executable experiment-quality checks.
+- Продуктовые аналитики и аналитики данных, которые проверяют эксперименты с двумя вариантами.
+- Инженеры, которым нужны воспроизводимые результаты и типизированный API.
+- Интервьюеры, оценивающие статистическое мышление и архитектуру.
+- Студенты, изучающие автоматические проверки качества эксперимента.
 
-## Main capabilities
+## Возможности
 
-- Deterministic synthetic datasets and a documented input contract.
-- Stable data-quality issues with severity, text, and strict JSON output.
-- Conversion uplift, z-test, Wilson/Newcombe intervals, SRM, Cohen's h, and
-  prospective power for a pre-specified MDE.
-- Welch continuous analysis, analytical and seeded bootstrap intervals, and
-  Hedges' g.
-- Revenue-per-user and converted-only revenue semantics.
-- DuckDB registry for experiments, datasets, runs, provenance, and artifacts.
-- Standalone HTML regenerated from persisted result JSON.
-- Streamlit analyst workflow and equivalent CLI access to the same core.
-- Wheel/sdist packaging, non-root Docker runtime, and multi-version CI.
+- Детерминированный генератор синтетических данных и документированный входной контракт.
+- Воспроизводимые сообщения об ошибках с уровнем критичности и строгим JSON.
+- Прирост конверсии, z-тест, интервалы Уилсона и Ньюкомба, SRM, h Коэна и мощность для заранее заданного MDE.
+- Критерий Уэлча для непрерывных метрик, аналитические и бутстреп-интервалы с заданным seed, g Хеджеса.
+- Выручка на пользователя и выручка только среди совершивших конверсию.
+- Реестр DuckDB для экспериментов, наборов данных, запусков, сведений об источниках и файлов результатов.
+- Автономный HTML-отчёт из сохранённого JSON.
+- Общие расчёты для Streamlit и CLI.
+- Сборка wheel/sdist, Docker без прав root и CI на нескольких версиях Python.
 
-## Product workflow
+## Порядок работы
 
-1. Load or upload a CSV.
-2. Preview schema, variants, period, and fingerprint.
-3. Validate structure, metrics, allocation, and time distribution.
-4. Configure conversion or continuous analysis.
-5. Run the shared statistical engine.
-6. Save result JSON, provenance, and a standalone HTML report.
-7. Review history or compare compatible saved runs.
+1. Откройте или загрузите CSV.
+2. Проверьте схему, варианты, период и контрольную сумму.
+3. Проверьте структуру, метрики, распределение по вариантам и времени.
+4. Выберите анализ конверсии или непрерывной метрики.
+5. Запустите расчёт.
+6. Сохраните JSON, сведения о запуске и автономный HTML-отчёт.
+7. Изучите историю или сравните совместимые запуски.
 
-## Quick start
+## Быстрый запуск
 
 ```bash
 python -m venv .venv
@@ -61,7 +56,7 @@ python -m venv .venv
 .venv/bin/python -m streamlit run src/ab_test_lab/ui/app.py
 ```
 
-Core CLI examples:
+Основные команды CLI
 
 ```bash
 .venv/bin/python -m ab_test_lab generate-demo \
@@ -77,12 +72,11 @@ Core CLI examples:
   --allocation control=0.5,treatment=0.5
 ```
 
-Use `.venv/bin/python -m ab_test_lab --help` for the complete command list.
+Полный перечень команд выводит `.venv/bin/python -m ab_test_lab --help`.
 
 ### Windows PowerShell
 
-Use Python 3.12 or newer. These commands call the virtual environment directly
-and do not require changing PowerShell execution policy.
+Нужен Python 3.12 или новее. Команды напрямую вызывают интерпретатор виртуального окружения. Политику выполнения PowerShell менять не требуется.
 
 ```powershell
 python -m venv .venv
@@ -90,25 +84,19 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m streamlit run src/ab_test_lab/ui/app.py --server.address 127.0.0.1
 ```
 
-## Docker quick start
+## Запуск в Docker
 
 ```bash
 docker compose up --build
 ```
 
-Open `http://localhost:8501`; stop with `docker compose down`.
-Compose publishes the demo on `127.0.0.1` only. Data and reports
-are bind-mounted from `./data` and `./reports`. The image runs as UID 1000 and
-exposes `/_stcore/health`.
+Откройте `http://localhost:8501`. Для остановки выполните `docker compose down`. Compose публикует демо только на `127.0.0.1`. Данные и отчёты монтируются из `./data` и `./reports`. Образ работает с UID 1000. Состояние доступно по `/_stcore/health`.
 
-## Demo dataset
+## Демонстрационные данные
 
-[`data/demo/experiment.csv`](data/demo/experiment.csv) contains 10,000
-deterministically generated users. It follows the [data contract](docs/data_contract.md).
-The dataset is synthetic: outputs demonstrate the system, not a real business
-effect.
+В [`data/demo/experiment.csv`](data/demo/experiment.csv) содержатся 10 000 детерминированно сгенерированных пользователей. Набор соответствует [контракту данных](docs/data_contract.md). Результаты иллюстрируют работу системы на синтетическом примере. Реальный бизнес-эффект не измерялся.
 
-## Conversion analysis example
+## Пример анализа конверсии
 
 ```bash
 .venv/bin/python -m ab_test_lab analyze-conversion \
@@ -119,20 +107,19 @@ effect.
   --practical-threshold 0.005
 ```
 
-| Demo measure | Value |
+| Показатель | Значение |
 |---|---:|
-| Control conversion | 11.59% |
-| Treatment conversion | 13.06% |
-| Absolute uplift | +1.47 percentage points |
-| Relative uplift | +12.72% |
-| p-value | 0.0249 |
-| SRM | passed, p-value 0.7642 |
-| Decision | `significant_positive` |
+| Конверсия в контрольной группе | 11,59% |
+| Конверсия в тестовой группе | 13,06% |
+| Абсолютный прирост | +1,47 п. п. |
+| Относительный прирост | +12,72% |
+| p-value | 0,0249 |
+| SRM | проверка пройдена, p-value 0,7642 |
+| Решение | `significant_positive` |
 
-This synthetic significant result is not a rollout recommendation and does not
-establish a real-world causal effect.
+Статистическая значимость на синтетических данных не обосновывает запуск на всю аудиторию и не доказывает реальный причинный эффект.
 
-## Continuous metric example
+## Пример непрерывной метрики
 
 ```bash
 .venv/bin/python -m ab_test_lab analyze-continuous \
@@ -142,22 +129,20 @@ establish a real-world causal effect.
   --practical-threshold 10 --bootstrap-iterations 5000 --bootstrap-seed 42
 ```
 
-| Demo measure | Value |
+| Показатель | Значение |
 |---|---:|
-| Control mean | 5.2331 |
-| Treatment mean | 5.3924 |
-| Mean difference | +0.1594 |
-| Relative uplift | +3.05% |
-| Welch p-value | 0.6607 |
-| Source nulls treated as zero | 8,768 |
-| Excluded users | 0 |
-| Decision | `no_significant_difference` |
+| Среднее в контрольной группе | 5,2331 |
+| Среднее в тестовой группе | 5,3924 |
+| Разность средних | +0,1594 |
+| Относительный прирост | +3,05% |
+| p-value критерия Уэлча | 0,6607 |
+| Пропуски, учтённые как нули | 8 768 |
+| Исключённые пользователи | 0 |
+| Решение | `no_significant_difference` |
 
-Non-converter revenue is zero-filled only inside analysis; the source DataFrame
-is unchanged. Bootstrap shares are empirical resampling frequencies, not
-posterior probabilities.
+У пользователей без конверсии выручка учитывается как нулевая только внутри расчёта. Исходный DataFrame не меняется. Доли бутстреп-выборок отражают эмпирические частоты повторной выборки. Интерпретировать их как апостериорные вероятности нельзя.
 
-## Registry and saved artifacts
+## Реестр и сохранённые результаты
 
 ```bash
 .venv/bin/python -m ab_test_lab run-conversion \
@@ -178,11 +163,9 @@ posterior probabilities.
   --database data/ab_test_lab.duckdb
 ```
 
-DuckDB stores metadata, SHA-256, configuration, strict result JSON, and
-provenance—not CSV rows. HTML export does not rerun statistics or require the
-source CSV.
+В DuckDB хранятся метаданные, SHA-256, настройки, строгий JSON с результатом и сведения о происхождении данных. Строки CSV туда не копируются. Для экспорта HTML не нужны исходный CSV и повторный расчёт.
 
-## Architecture
+## Архитектура
 
 ```mermaid
 flowchart LR
@@ -197,43 +180,33 @@ flowchart LR
     Registry --> Artifacts[JSON and HTML]
 ```
 
-Presentation depends on application services, which depend on validation,
-analysis, storage, and reporting. Storage does not import Streamlit; the UI does
-not invoke CLI subprocesses. See [architecture](docs/architecture.md).
+Слой представления обращается к прикладным сервисам. Они используют модули валидации, анализа, хранения и отчётности. Хранилище не импортирует Streamlit. Интерфейс не запускает процессы CLI. [Схема зависимостей](docs/architecture.md).
 
-## Statistical methodology
+## Статистическая методика
 
-- **Dataset validation:** schema, identifiers, binary values, timestamps,
-  group size, allocation, metric eligibility, and missingness.
-- **Conversion z-test:** pooled variance under the equal-rate null.
-- **Wilson/Newcombe confidence intervals:** group proportions and their
-  treatment-minus-control difference.
-- **SRM:** chi-square goodness-of-fit against planned allocation.
-- **Power and MDE:** prospective power for a pre-specified effect, not observed
-  post-hoc power as evidence.
-- **Welch test:** continuous means without an equal-variance assumption.
-- **Bootstrap confidence intervals:** seeded percentile resampling; no BCa claim.
-- **Hedges g:** signed standardized effect with small-sample correction.
-- **Revenue-per-user:** preserves assignment as denominator using internal zeros.
-- **Converted-only mode:** conditional on conversion and vulnerable to selection
-  bias if treatment changes who converts.
-- **Practical significance:** an absolute user-defined threshold, separate from
-  statistical significance.
+- **Проверка данных** охватывает схему, идентификаторы, бинарные значения, время, размер и распределение групп, применимость метрики и пропуски.
+- **Z-тест конверсии** использует объединённую оценку дисперсии при нулевой гипотезе о равенстве долей.
+- **Интервалы Уилсона и Ньюкомба** оценивают доли в группах и разность «тест минус контроль».
+- **SRM** проверяет согласие фактического распределения с планом по критерию χ².
+- **Мощность** рассчитывается заранее для заданного MDE. Наблюдаемая мощность после эксперимента не используется как доказательство.
+- **Критерий Уэлча** сравнивает средние без допущения о равных дисперсиях.
+- **Бутстреп** даёт процентильные интервалы с фиксированным seed. Поправка BCa не применяется.
+- **g Хеджеса** сохраняет знак стандартизированного эффекта и учитывает поправку для малой выборки.
+- **Выручка на пользователя** сохраняет всех назначенных участников в знаменателе за счёт нулей внутри расчёта.
+- **Выручка среди конвертировавшихся** подвержена смещению отбора, если воздействие меняет состав этой группы.
+- **Практическая значимость** задаётся абсолютным порогом пользователя отдельно от статистической.
 
-See [conversion methodology](docs/statistical_methodology.md) and
-[continuous methodology](docs/continuous_methodology.md).
+Подробнее о [конверсии](docs/statistical_methodology.md) и [непрерывных метриках](docs/continuous_methodology.md).
 
-## Reproducibility and provenance
+## Воспроизводимость и происхождение данных
 
-- Generation and bootstrap use explicit local seeds.
-- Dataset identity is the SHA-256 of exact CSV bytes.
-- Runs retain configuration, dependencies, Python, platform, timestamps, and
-  full Git commit when available.
-- `-dirty` identifies uncommitted non-ignored changes; such a run cannot be
-  reconstructed from its commit alone.
-- Saved result JSON enables HTML re-export without recalculation.
+- Генератор и бутстреп получают явные локальные seed.
+- SHA-256 вычисляется по точным байтам CSV.
+- Для запуска сохраняются конфигурация, зависимости, Python, платформа, время и при наличии полный идентификатор Git-коммита.
+- Суффикс `-dirty` означает незакоммиченные изменения вне игнорируемых файлов. Для воспроизведения такого запуска одного коммита недостаточно.
+- Из сохранённого JSON можно повторно экспортировать HTML без пересчёта.
 
-## Project structure
+## Структура проекта
 
 ```text
 src/ab_test_lab/
@@ -249,10 +222,9 @@ docs/               methodology, architecture, deployment, portfolio docs
 scripts/            wheel, Docker, and release checks
 ```
 
-## Tests and quality
+## Тесты и качество
 
-The automated test suite covers statistical edge cases, validation, persistence,
-provenance, reporting, UI interactions, packaging, and release policy.
+Автотесты охватывают граничные статистические случаи, валидацию, хранение, сведения о запуске, отчёты, интерфейс, упаковку и правила выпуска.
 
 ```bash
 make quality
@@ -262,80 +234,69 @@ make wheel-smoke
 make release-check
 ```
 
-Ruff and strict mypy run with pytest. Tests use temporary DuckDB databases and
-deterministic fixtures rather than the main local registry.
+Вместе с pytest запускаются Ruff и строгий mypy. В тестах используются временные базы DuckDB и детерминированные фикстуры. Основной локальный реестр остаётся нетронутым.
 
-## Docker and CI
+## Docker и CI
 
-The non-root Python 3.14 image has writable runtime directories and an HTTP
-healthcheck. GitHub Actions tests Python 3.12, 3.13, and 3.14, validates package
-artifacts, and runs Docker smoke. CI has read-only repository permission,
-official actions only, no publishing, and no secrets.
+Образ Python 3.14 запускается без root, содержит доступные для записи рабочие каталоги и проверку состояния по HTTP. GitHub Actions тестирует Python 3.12, 3.13 и 3.14, проверяет сборки и базовый запуск Docker. CI имеет доступ к репозиторию только на чтение, использует официальные Actions без публикации и секретов.
 
-## Privacy and local storage
+## Конфиденциальность и хранение
 
-CSV, DuckDB, JSON, and HTML remain local or in mounted volumes. CSV rows are not
-copied into DuckDB. Runtime artifacts are ignored by Git. No secrets are needed.
-Do not expose Streamlit publicly without authentication, transport security, a
-reverse proxy, and an appropriate security layer.
+CSV, DuckDB, JSON и HTML остаются локально или в подключённых томах. Реестр не копирует строки CSV. Git игнорирует результаты запусков. Секреты не нужны. Не открывайте Streamlit в интернет без аутентификации, защиты транспорта, обратного прокси и дополнительных мер безопасности.
 
-## Screenshots
+## Скриншоты
 
-The following screens were captured from the synthetic demo workflow.
+Экраны сняты при работе с синтетическим набором.
 
-![Conversion analysis configuration](docs/assets/new-analysis.png)
+![Настройка анализа конверсии](docs/assets/new-analysis.png)
 
-![Conversion analysis result](docs/assets/conversion-result.png)
+![Результаты анализа конверсии](docs/assets/conversion-result.png)
 
-![Continuous revenue-per-user result](docs/assets/continuous-result.png)
+![Выручка на пользователя](docs/assets/continuous-result.png)
 
-![Saved run history](docs/assets/run-history.png)
+![История запусков](docs/assets/run-history.png)
 
-![Saved conversion run comparison](docs/assets/compare-runs.png)
+![Сравнение запусков анализа конверсии](docs/assets/compare-runs.png)
 
-See the [screenshot checklist](docs/screenshots_checklist.md).
+[Порядок проверки снимков](docs/screenshots_checklist.md).
 
-## Limitations
+## Ограничения
 
-- Local single-user workflow; no authentication or multi-user guarantees.
-- Exactly two independent groups and one metric per analysis.
-- No CUPED, sequential testing, multiple-testing correction, ratio metrics,
-  cluster-robust inference, or continuous-metric power analysis.
-- Heavy-tailed revenue can challenge Welch and percentile-bootstrap inference;
-  outliers are disclosed but not automatically removed.
-- Converted-only revenue is conditional and susceptible to selection bias.
-- DuckDB is not a server database or raw-data lake.
-- Valid inference depends on design and stopping assumptions the application
-  cannot prove.
-- Docker is local packaging, not a hardened public deployment.
+- Локальная работа одного пользователя без аутентификации и гарантий многопользовательского режима.
+- Ровно две независимые группы и одна метрика за анализ.
+- Отсутствуют CUPED, последовательные тесты, поправки на множественные сравнения, метрики отношений, кластерно-устойчивые оценки и расчёт мощности непрерывных метрик.
+- Тяжёлые хвосты выручки могут ухудшить применимость критерия Уэлча и процентильного бутстрепа. Выбросы показываются и не удаляются автоматически.
+- Анализ только конвертировавшихся подвержен смещению отбора.
+- DuckDB служит локальным реестром без функций серверной БД и озера исходных данных.
+- Корректность вывода зависит от дизайна и правил остановки, которые приложение не может подтвердить.
+- Docker предназначен для локального запуска. Публичное развёртывание требует отдельной защиты.
 
-## Documentation
+## Документация
 
-- [Data contract](docs/data_contract.md)
-- [Statistical methodology](docs/statistical_methodology.md)
-- [Continuous methodology](docs/continuous_methodology.md)
-- [Storage and reports](docs/storage_and_reports.md)
-- [Streamlit UI](docs/streamlit_ui.md)
-- [Architecture](docs/architecture.md)
-- [Portfolio case study](docs/portfolio_case_study.md)
-- [Demo walkthrough](docs/demo_walkthrough.md)
-- [Deployment](docs/deployment.md)
-- [Release checklist](docs/release_checklist.md)
-- [Contributing](CONTRIBUTING.md)
-- [Security](SECURITY.md)
-- [Changelog](CHANGELOG.md)
+- [Контракт данных](docs/data_contract.md)
+- [Методика анализа конверсии](docs/statistical_methodology.md)
+- [Непрерывные метрики](docs/continuous_methodology.md)
+- [Хранение и отчёты](docs/storage_and_reports.md)
+- [Интерфейс Streamlit](docs/streamlit_ui.md)
+- [Архитектура](docs/architecture.md)
+- [Аналитический кейс](docs/portfolio_case_study.md)
+- [Демонстрация](docs/demo_walkthrough.md)
+- [Развёртывание](docs/deployment.md)
+- [Проверки перед выпуском](docs/release_checklist.md)
+- [Участие в разработке](CONTRIBUTING.md)
+- [Безопасность](SECURITY.md)
+- [История изменений](CHANGELOG.md)
 
-## Roadmap
+## Планы
 
-- Configure the public repository and validate GitHub Actions.
-- Consider covariance reduction, multiple-testing policy, sequential designs,
-  and continuous power only with documented assumptions and tests.
-- Evaluate server-backed storage only if a real multi-user requirement emerges.
+- Публичный репозиторий и GitHub Actions уже настроены.
+- Рассматривать снижение дисперсии, политику множественных проверок, последовательный дизайн и мощность непрерывных метрик только с явными предпосылками и тестами.
+- Оценивать серверное хранилище при реальной потребности в многопользовательской работе.
 
-## License
+## Лицензия
 
-Released under the [MIT License](LICENSE).
+Проект распространяется по [лицензии MIT](LICENSE).
 
-## Interpretation and reliable exports
+## Интерпретация и надёжность экспорта
 
-Read [statistical limits](docs/statistical_limits.md) before interpreting sparse data, repeated observations or power. [Artifact consistency](docs/artifact_consistency.md) explains how saved results survive export failures and the limits of filesystem/database atomicity.
+Перед интерпретацией разреженных данных, повторных наблюдений или мощности изучите [статистические ограничения](docs/statistical_limits.md). [Согласованность артефактов](docs/artifact_consistency.md) описывает сохранность результатов при сбоях экспорта и границы атомарности операций с файлами и БД.
